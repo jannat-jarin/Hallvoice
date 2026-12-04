@@ -37,6 +37,38 @@ function StudentDashboard({ user, onLogout, message }) {
           <p>Student dashboard</p>
           <h1>Welcome back, {user.username}</h1>
           <p>Track your complaints and help improve your hall.</p>
+          <section
+  className="complaint-summary"
+  aria-label="Complaint summary"
+>
+  <article className="summary-card">
+    <h2>Total Complaints</h2>
+    <p className="summary-number">—</p>
+    <p>All your submitted complaints</p>
+  </article>
+
+  <article className="summary-card">
+    <h2>Pending</h2>
+    <p className="summary-number">—</p>
+    <p>Waiting for review</p>
+  </article>
+
+  <article className="summary-card">
+    <h2>In Progress</h2>
+    <p className="summary-number">—</p>
+    <p>Being addressed</p>
+  </article>
+
+  <article className="summary-card">
+    <h2>Awaiting Confirmation</h2>
+    <p className="summary-number">—</p>
+    <p>Needs your review</p>
+  </article>
+</section>
+
+<p className="summary-note">
+  Complaint data is not connected yet.
+</p>
           <p role="status">{message}</p>
         </main>
       </div>

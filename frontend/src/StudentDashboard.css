@@ -123,3 +123,54 @@
     padding: 20px;
   }
 }
+.complaint-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 28px;
+}
+
+.summary-card {
+  padding: 22px;
+  border: 1px solid #dce8e5;
+  border-radius: 16px;
+  background: white;
+}
+
+.summary-card h2 {
+  margin: 0 0 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #647e7b;
+}
+
+.summary-card .summary-number {
+  margin: 0 0 12px;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #173e3b;
+}
+
+.summary-card p {
+  font-size: 13px;
+  color: #647e7b;
+}
+
+.student-content .summary-note {
+  margin-top: 16px;
+  font-size: 13px;
+  color: #647e7b;
+}
+
+@media (max-width: 1000px) {
+  .complaint-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 500px) {
+  .complaint-summary {
+    grid-template-columns: 1fr;
+  }
+}
