@@ -1,3 +1,4 @@
+
 .student-dashboard {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
@@ -173,4 +174,372 @@
   .complaint-summary {
     grid-template-columns: 1fr;
   }
+}
+.complaint-form {
+  max-width: 720px;
+  margin-top: 24px;
+  padding: 24px;
+  border: 1px solid #dce8e5;
+  border-radius: 16px;
+  background: white;
+}
+
+.complaint-form fieldset {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+}
+
+.complaint-form legend {
+  margin-bottom: 16px;
+  font-weight: 600;
+}
+
+.complaint-form input,
+.complaint-form textarea,
+.complaint-form select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #a4bdb7;
+  border-radius: 8px;
+  background: white;
+  color: #173e3b;
+  font: inherit;
+}
+
+.complaint-form textarea {
+  resize: vertical;
+}
+
+.complaint-submit {
+  margin-top: 20px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 8px;
+  background: #07584c;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+
+.complaint-submit:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.complaint-list {
+  display: grid;
+  gap: 16px;
+  margin: 24px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.complaint-item {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid #dce8e5;
+  border-radius: 16px;
+  background: white;
+  overflow-wrap: anywhere;
+}
+
+.complaint-item h2 {
+  color: #173e3b;
+  font-size: 20px;
+}
+
+.complaint-item small {
+  color: #647e7b;
+}
+
+.student-content [role="alert"] {
+  margin-top: 12px;
+  color: #a32626;
+}
+.student-dashboard {
+  align-items: stretch;
+}
+
+.student-sidebar {
+  position: static;
+  height: auto;
+  min-height: max(100dvh, 800px);
+  overflow: visible;
+  box-sizing: border-box;
+}
+
+.student-logout {
+  margin-top: auto;
+}
+.student-dashboard {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.student-sidebar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  width: min(280px, 85vw);
+  min-height: max(100dvh, 800px);
+  height: auto;
+  box-shadow: 8px 0 30px rgb(0 0 0 / 12%);
+}
+
+.student-sidebar[hidden] {
+  display: none;
+}
+
+.sidebar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  padding: 0;
+  border: 0;
+  background: rgb(10 35 30 / 35%);
+  cursor: pointer;
+}
+
+.sidebar-toggle {
+  position: relative;
+  z-index: 40;
+  flex-shrink: 0;
+  padding: 8px 12px;
+  border: 1px solid #dce8e5;
+  border-radius: 8px;
+  background: white;
+  color: #07584c;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.student-header > div {
+  flex: 1;
+}
+.student-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 20px 32px;
+  background: #ffffff;
+  border-bottom: 1px solid #dce8e5;
+}
+
+.student-header > .header-left,
+.student-header > .header-account {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.hall-identity p {
+  margin: 0 0 3px;
+  color: #6c8581;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 1px;
+  line-height: 1.5;
+}
+
+.hall-identity strong {
+  display: block;
+  color: #173e3b;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.header-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.user-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #e2f3ed;
+  color: #07584c;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.user-identity {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.user-identity strong {
+  color: #173e3b;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.user-identity span {
+  color: #718783;
+  font-size: 11px;
+}
+
+@media (max-width: 600px) {
+  .student-header {
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .header-left {
+    gap: 12px;
+  }
+
+  .header-account {
+    max-width: 100%;
+  }
+}
+.student-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.student-header > .header-left {
+  display: flex;
+  align-items: center;
+  flex: 0 1 auto;
+  min-width: 0;
+  gap: 16px;
+}
+
+.student-header > .header-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  min-width: 0;
+  margin-left: auto;
+  gap: 20px;
+}
+
+.header-right .language-switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px solid #dce8e5;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+
+.header-right .language-switch button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #476563;
+  font: inherit;
+  font-size: 12px;
+}
+
+.header-right .notification-button {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #647e7b;
+}
+
+.header-right .header-account {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  gap: 12px;
+}
+
+.student-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hallvoice-mark {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: #07584c;
+  color: white;
+}
+
+@media (max-width: 600px) {
+  .student-header > .header-right {
+    gap: 12px;
+  }
+}
+.student-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.hallvoice-mark {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: #07584c;
+  color: #ffffff;
+}
+
+.student-menu button,
+.student-logout {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.student-menu button svg,
+.student-logout svg {
+  flex-shrink: 0;
+  stroke-width: 1.6;
+}
+
+.student-menu button span,
+.student-logout span {
+  text-align: left;
+}
+
+.student-menu button[aria-current="page"] {
+  background: #eaf5f1;
+  color: #07584c;
+  font-weight: 600;
 }

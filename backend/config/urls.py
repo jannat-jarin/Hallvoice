@@ -24,7 +24,7 @@ from accounts.views import (
 )
 from django.contrib import admin
 from django.urls import path
-from complaints.views import my_complaints
+from complaints.views import my_complaints, create_complaint
 
 
 urlpatterns = [
@@ -35,4 +35,9 @@ urlpatterns = [
     path('api/session/', session_view, name='api-session'),
     path('api/logout/', logout_view, name='api-logout'),
     path('api/complaints/my/', my_complaints, name='my-complaints'),
+    path(
+    'api/complaints/create/',
+    create_complaint,
+    name='create-complaint',
+),
 ]
