@@ -24,6 +24,7 @@ from accounts.views import (
 )
 from django.contrib import admin
 from django.urls import path
+from complaints.views import my_complaints
 
 
 urlpatterns = [
@@ -33,4 +34,5 @@ urlpatterns = [
     path('api/csrf/', csrf_token_view, name='api-csrf'),
     path('api/session/', session_view, name='api-session'),
     path('api/logout/', logout_view, name='api-logout'),
+    path('api/complaints/my/', my_complaints, name='my-complaints'),
 ]
