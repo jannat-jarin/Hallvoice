@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import DashboardHome from './DashboardHome'
+import MyComplaints from './MyComplaints'
 import './StudentDashboard.css'
 import {
   ChartNoAxesColumnIncreasing,
@@ -312,35 +314,16 @@ function StudentDashboard({ user, onLogout, message }) {
           {loadError && <p role="alert">{loadError}</p>}
           {notice && <p role="status">{notice}</p>}
 
-          {activePage === "dashboard" && (
-            <>
-              <p>Student dashboard</p>
-              <h1>Welcome back, {user.username}</h1>
-              <p>Track your complaints and help improve your hall.</p>
-
-              <section
-                className="complaint-summary"
-                aria-label="Complaint summary"
-              >
-                {summaryCards.map((card) => (
-                  <article className="summary-card" key={card.label}>
-                    <h2>{card.label}</h2>
-                    <p className="summary-number">
-                      {loading || loadError ? "—" : card.count}
-                    </p>
-                  </article>
-                ))}
-              </section>
-
-              <button
-                type="button"
-                className="complaint-submit"
-                onClick={() => setActivePage("new")}
-              >
-                New Complaint
-              </button>
-            </>
-          )}
+         {activePage === "dashboard" && (
+  <DashboardHome
+    user={user}
+    complaints={complaints}
+    loading={loading}
+    loadError={loadError}
+    onNewComplaint={() => setActivePage("new")}
+    onViewAll={() => setActivePage("complaints")}
+  />
+)}
 
           {activePage === "new" && (
             <section>
@@ -414,37 +397,14 @@ function StudentDashboard({ user, onLogout, message }) {
             </section>
           )}
 
-          {activePage === "complaints" && (
-            <section>
-              <h1>My Complaints</h1>
-
-              {!loading && !loadError && (
-                <>
-                  {complaints.length === 0 ? (
-                    <p>You have not submitted any complaints yet.</p>
-                  ) : (
-                    <ul className="complaint-list">
-                      {complaints.map((complaint) => (
-                        <li className="complaint-item" key={complaint.id}>
-                          <h2>{complaint.title}</h2>
-                          <p>{complaint.description}</p>
-                          <p>Category: {complaint.category}</p>
-                          <p>Location: {complaint.location}</p>
-                          <p>
-                            Status: {STATUS_LABELS[complaint.status] || complaint.status}
-                          </p>
-                          <small>
-                            HV-{complaint.id} ·{" "}
-                            {new Date(complaint.created_at).toLocaleString()}
-                          </small>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </>
-              )}
-            </section>
-          )}
+         {activePage === "complaints" && (
+  <MyComplaints
+    complaints={complaints}
+    loading={loading}
+    loadError={loadError}
+    onNewComplaint={() => setActivePage("new")}
+  />
+)}
 
           <p role="status">{message}</p>
         </main>
