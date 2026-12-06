@@ -32,7 +32,8 @@ from complaints.views import (
     create_complaint,
     hall_issues,
     join_hall_issue,
-
+    complaint_details,
+    review_complaint,
 )
 
 
@@ -73,5 +74,15 @@ urlpatterns = [
         "api/password/change/",
         change_password_view,
         name="api-password-change",
+    ),
+        path(
+        "api/complaints/<int:complaint_id>/",
+        complaint_details,
+        name="complaint-details",
+    ),
+    path(
+        "api/complaints/<int:complaint_id>/review/",
+        review_complaint,
+        name="review-complaint",
     ),
 ]

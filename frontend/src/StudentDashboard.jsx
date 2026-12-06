@@ -103,7 +103,7 @@ function StudentDashboard({ user, onLogout, message }) {
   async function handleSubmit(event) {
     event.preventDefault()
 
-    if (submitting) return
+    if (submitting) 
 
     setSubmitting(true)
     setFormError("")
@@ -184,7 +184,17 @@ function handleBackFromDetails() {
   setActivePage(detailsSource)
   setSelectedComplaint(null)
 }
+function handleComplaintUpdated(updatedComplaint) {
+  setSelectedComplaint(updatedComplaint)
 
+  setComplaints((previous) =>
+    previous.map((item) =>
+      item.id === updatedComplaint.id
+        ? { ...item, ...updatedComplaint }
+        : item
+    )
+  )
+}
   return (
     <div className="student-dashboard">
       {sidebarOpen && (
@@ -399,8 +409,10 @@ function handleBackFromDetails() {
 )}
 {activePage === "details" && selectedComplaint && (
   <ComplaintDetails
+    key={selectedComplaint.id}
     complaint={selectedComplaint}
     onBack={handleBackFromDetails}
+    onUpdated={handleComplaintUpdated}
   />
 )}
 

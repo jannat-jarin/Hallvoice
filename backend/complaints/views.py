@@ -6,7 +6,8 @@ from django.db.models import Count
 from django.http import JsonResponse
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_POST
-
+from django.utils import timezone
+from .models import ComplaintReview
 from .forms import ComplaintForm
 from .models import Complaint
 
@@ -185,4 +186,192 @@ def join_hall_issue(request, complaint_id):
         "message": "You are included among the affected students.",
         "affected_count": affected_count,
         "has_joined": True,
+    })
+
+def student_complaint_details(complaint, user):
+    item = complaint_data(complaint)
+    is_owner = complaint.student_id == user.id
+
+    item["is_owner"] = is_owner
+    item["can_review"] = (
+        is_owner
+        and user.role == "student"
+        and complaint.status == Complaint.Status.AWAITING_CONFIRMATION
+    )
+
+    # Shared issue দেখার অনুমতি মানে private review history দেখার অনুমতি নয়।
+    if not is_owner:
+        return item
+
+    item["resolution_note"] = complaint.resolution_note
+    item["resolved_at"] = complaint.resolved_at
+    item["confirmed_at"] = complaint.confirmed_at
+    item["reviews"] = [
+        {
+            "id": review.id,
+            "action": review.action,
+            "reason": review.reason,
+            "resolution_note": review.resolution_snapshot,
+            "created_at": review.created_at,
+        }
+        for review in complaint.reviews.all()
+    ]
+
+    return item
+
+
+@require_GET
+def complaint_details(request, complaint_id):
+    error = student_error(request)
+    if error is not None:
+        return error
+
+    complaint = Complaint.objects.filter(id=complaint_id).first()
+
+    if complaint is None:
+        return JsonResponse(
+            {"message": "Complaint not found."},
+            status=404,
+        )
+
+    is_owner = complaint.student_id == request.user.id
+
+    if not is_owner and (
+        not complaint.is_shared
+        or complaint.status == Complaint.Status.CLOSED
+    ):
+        return JsonResponse(
+            {"message": "Complaint not found."},
+            status=404,
+        )
+
+    return JsonResponse({
+        "complaint": student_complaint_details(
+            complaint,
+            request.user,
+        )
+    })
+
+
+@require_POST
+@csrf_protect
+def review_complaint(request, complaint_id):
+    error = student_error(request)
+    if error is not None:
+        return error
+
+    try:
+        data = json.loads(request.body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse(
+            {"message": "Invalid JSON data."},
+            status=400,
+        )
+
+    if not isinstance(data, dict):
+        return JsonResponse(
+            {"message": "Expected a JSON object."},
+            status=400,
+        )
+
+    action = data.get("action")
+    reason = data.get("reason", "")
+
+    if action not in ["confirm", "reopen"]:
+        return JsonResponse(
+            {"message": "Choose confirm or reopen."},
+            status=400,
+        )
+
+    if not isinstance(reason, str):
+        return JsonResponse(
+            {"message": "Please enter a valid reason."},
+            status=400,
+        )
+
+    reason = reason.strip()
+
+    if action == "reopen" and not reason:
+        return JsonResponse(
+            {"message": "Please explain why the problem is not fixed."},
+            status=400,
+        )
+
+    if len(reason) > 3000:
+        return JsonResponse(
+            {"message": "Keep your reason within 3000 characters."},
+            status=400,
+        )
+
+    with transaction.atomic():
+        complaint = (
+            Complaint.objects
+            .select_for_update()
+            .filter(
+                id=complaint_id,
+                student=request.user,
+            )
+            .first()
+        )
+
+        if complaint is None:
+            return JsonResponse(
+                {"message": "Complaint not found."},
+                status=404,
+            )
+
+        if complaint.status != Complaint.Status.AWAITING_CONFIRMATION:
+            return JsonResponse(
+                {
+                    "message": (
+                        "This complaint is no longer awaiting confirmation. "
+                        "Reload the details to see its current status."
+                    )
+                },
+                status=409,
+            )
+
+        if not complaint.resolution_note.strip():
+            return JsonResponse(
+                {"message": "A maintenance completion note is required before review."},
+                status=409,
+            )
+
+        ComplaintReview.objects.create(
+            complaint=complaint,
+            actor=request.user,
+            action=(
+                ComplaintReview.Action.CONFIRMED
+                if action == "confirm"
+                else ComplaintReview.Action.REOPENED
+            ),
+            reason=reason if action == "reopen" else "",
+            resolution_snapshot=complaint.resolution_note,
+        )
+
+        if action == "confirm":
+            complaint.status = Complaint.Status.CLOSED
+            complaint.confirmed_at = timezone.now()
+            message = "Resolution confirmed. Your complaint is now closed."
+        else:
+            complaint.status = Complaint.Status.PENDING
+            complaint.confirmed_at = None
+            message = "Complaint reopened and returned for hall authority review."
+
+        complaint.save(
+            update_fields=[
+                "status",
+                "confirmed_at",
+                "updated_at",
+            ]
+        )
+
+        result = student_complaint_details(
+            complaint,
+            request.user,
+        )
+
+    return JsonResponse({
+        "message": message,
+        "complaint": result,
     })
