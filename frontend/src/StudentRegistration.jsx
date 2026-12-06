@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { ArrowLeft, ChartNoAxesColumnIncreasing } from 'lucide-react'
 import './StudentRegistration.css'
 
 import {
@@ -26,7 +25,10 @@ function StudentRegistration({ onBack, onRegistered }) {
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
+  const [showPassword, setShowPassword] = useState({
+  password: false,
+  confirm_password: false,
+})
 
   function handleChange(event) {
     const { name, value } = event.target
@@ -106,149 +108,218 @@ function StudentRegistration({ onBack, onRegistered }) {
     }
   }
 
-  const fields = [
-    {
-      name: 'first_name',
-      label: 'Name',
-      placeholder: 'Enter your name',
-      autoComplete: 'given-name',
-      maxLength: 150,
-    },
-    {
-      name: 'username',
-      label: 'User ID',
-      placeholder: 'Choose a unique user ID',
-      autoComplete: 'username',
-      maxLength: 150,
-    },
-    {
-      name: 'email',
-      label: 'Email',
-      placeholder: 'Enter your email address',
-      autoComplete: 'email',
-      type: 'email',
-      maxLength: 254,
-    },
-    {
-      name: 'password',
-      label: 'Password',
-      placeholder: 'Create a strong password',
-      autoComplete: 'new-password',
-      type: showPassword ? 'text' : 'password',
-    },
-    {
-      name: 'confirm_password',
-      label: 'Confirm password',
-      placeholder: 'Enter the same password again',
-      autoComplete: 'new-password',
-      type: showPassword ? 'text' : 'password',
-    },
-  ]
+ const fields = [
+  {
+    name: 'full_name',
+    label: 'Full name',
+    placeholder: 'e.g. Jarin',
+    autoComplete: 'name',
+    maxLength: 150,
+  },
+  {
+    name: 'username',
+    label: 'Student ID',
+    placeholder: 'e.g. 230119',
+    autoComplete: 'username',
+    maxLength: 150,
+  },
+  {
+    name: 'email',
+    label: 'Email',
+    placeholder: 'e.g. jarin@example.edu',
+    autoComplete: 'email',
+    type: 'email',
+    maxLength: 254,
+  },
+  {
+    name: 'hall',
+    label: 'Hall',
+    readOnly: true,
+  },
+  {
+    name: 'block',
+    label: 'Block',
+    placeholder: 'Enter your block',
+    maxLength: 50,
+  },
+  {
+    name: 'room_number',
+    label: 'Room number',
+    placeholder: 'e.g. 626',
+    maxLength: 30,
+  },
+  {
+    name: 'password',
+    label: 'Password',
+    placeholder: 'Create a password',
+    autoComplete: 'new-password',
+  },
+  {
+    name: 'confirm_password',
+    label: 'Confirm password',
+    placeholder: 'Re-enter your password',
+    autoComplete: 'new-password',
+  },
+]
 
-  return (
-    <main className="registration-page">
-      <section className="registration-card">
-        <button
-          type="button"
-          className="registration-back"
-          onClick={onBack}
-          disabled={submitting}
-        >
-          <ArrowLeft size={17} aria-hidden="true" />
-          Back to login
-        </button>
+ return (
+  <main className="registration-page">
+    <header className="registration-topbar">
+      <div className="registration-brand">
+        <span aria-hidden="true">
+          <ChartNoAxesColumnIncreasing size={24} />
+        </span>
+        HallVoice
+      </div>
 
-        <div className="registration-brand">
-          <span aria-hidden="true">
-            <ChartNoAxesColumnIncreasing size={25} />
-          </span>
-          HallVoice
-        </div>
+      <div className="registration-language" aria-label="Language">
+        <span>EN / বাংলা</span>
+      </div>
+    </header>
 
-        <h1>Create your student account</h1>
-        <p className="registration-subtitle">
-          Report hall concerns and follow their progress.
+    <section className="registration-card">
+      <p className="registration-eyebrow">
+        GANATANTRA HALL · STUDENT REGISTRATION
+      </p>
+
+      <h1>Create your student account</h1>
+
+      <p className="registration-subtitle">
+        Report hall concerns and follow every update in one place.
+      </p>
+
+      <div className="registration-info">
+        <Info size={17} aria-hidden="true" />
+        <p>
+          Public registration creates Student accounts only.
+          Enter your own details.
         </p>
+      </div>
 
-        <form onSubmit={handleRegister}>
-          <fieldset disabled={submitting}>
-            <legend className="registration-legend">
-              Student registration
-            </legend>
+      <form onSubmit={handleRegister}>
+        <fieldset disabled={submitting}>
+          <legend className="registration-sr-only">
+            Student account details
+          </legend>
 
-            {fields.map((field) => (
-              <div className="registration-field" key={field.name}>
-                <label htmlFor={`register-${field.name}`}>
-                  {field.label}
-                </label>
+          <div className="registration-grid">
+            {fields.map((field) => {
+              const isPassword =
+                field.name === 'password' ||
+                field.name === 'confirm_password'
 
-                <input
-                  id={`register-${field.name}`}
-                  name={field.name}
-                  type={field.type || 'text'}
-                  value={form[field.name]}
-                  onChange={handleChange}
-                  placeholder={field.placeholder}
-                  autoComplete={field.autoComplete}
-                  maxLength={field.maxLength}
-                  required
-                  aria-invalid={fieldError(field.name) ? true : undefined}
-                  aria-describedby={
-                    fieldError(field.name)
-                      ? `register-${field.name}-error`
-                      : undefined
-                  }
-                />
+              return (
+                <div className="registration-field" key={field.name}>
+                  <label htmlFor={`register-${field.name}`}>
+                    {field.label} *
+                  </label>
 
-                {fieldError(field.name) && (
-                  <p
-                    id={`register-${field.name}-error`}
-                    className="registration-error"
-                  >
-                    {fieldError(field.name)}
-                  </p>
-                )}
-              </div>
-            ))}
+                  <div className="registration-input-wrap">
+                    <input
+                      id={`register-${field.name}`}
+                      name={field.name}
+                      type={
+                        isPassword
+                          ? showPassword[field.name] ? 'text' : 'password'
+                          : field.type || 'text'
+                      }
+                      value={
+                        field.readOnly
+                          ? 'GANATANTRA Hall'
+                          : form[field.name]
+                      }
+                      readOnly={field.readOnly}
+                      onChange={field.readOnly ? undefined : handleChange}
+                      placeholder={field.placeholder}
+                      autoComplete={field.autoComplete}
+                      maxLength={field.maxLength}
+                      required={!field.readOnly}
+                      className={isPassword ? 'has-eye' : undefined}
+                      aria-invalid={
+                        fieldError(field.name) ? true : undefined
+                      }
+                      aria-describedby={
+                        fieldError(field.name)
+                          ? `register-${field.name}-error`
+                          : undefined
+                      }
+                    />
 
-            <label className="registration-show">
-              <input
-                type="checkbox"
-                checked={showPassword}
-                onChange={(event) => setShowPassword(event.target.checked)}
-              />
-              Show passwords
-            </label>
+                    {isPassword && (
+                      <button
+                        type="button"
+                        className="registration-eye"
+                        aria-label={
+                          showPassword[field.name]
+                            ? `Hide ${field.label.toLowerCase()}`
+                            : `Show ${field.label.toLowerCase()}`
+                        }
+                        aria-pressed={showPassword[field.name]}
+                        onClick={() =>
+                          setShowPassword((previous) => ({
+                            ...previous,
+                            [field.name]: !previous[field.name],
+                          }))
+                        }
+                      >
+                        {showPassword[field.name]
+                          ? <EyeOff size={17} />
+                          : <Eye size={17} />}
+                      </button>
+                    )}
+                  </div>
 
-            <p className="registration-hint">
-              Use a strong password with at least 8 characters.
-              Avoid common passwords and personal information.
-            </p>
+                  {fieldError(field.name) && (
+                    <p
+                      id={`register-${field.name}-error`}
+                      className="registration-error"
+                    >
+                      {fieldError(field.name)}
+                    </p>
+                  )}
+                </div>
+              )
+            })}
+          </div>
 
-            <button type="submit" className="registration-submit">
-              {submitting ? 'Creating account…' : 'Create student account'}
-            </button>
-          </fieldset>
+          <p className="registration-hint">
+            Use at least 8 characters. Avoid common passwords
+            and personal information.
+          </p>
 
-          {message && (
-            <p className="registration-error" role="alert">
-              {message}
-            </p>
-          )}
+          <button type="submit" className="registration-submit">
+            {submitting ? 'Creating account…' : 'Create student account'}
+          </button>
+        </fieldset>
 
-          {fieldError('non_field_errors') && (
-            <p className="registration-error" role="alert">
-              {fieldError('non_field_errors')}
-            </p>
-          )}
+        {message && (
+          <p className="registration-error" role="alert">
+            {message}
+          </p>
+        )}
 
-          {submitting && (
-            <p role="status">Creating your account. Please wait.</p>
-          )}
-        </form>
-      </section>
-    </main>
-  )
+        {fieldError('non_field_errors') && (
+          <p className="registration-error" role="alert">
+            {fieldError('non_field_errors')}
+          </p>
+        )}
+
+        {submitting && (
+          <p role="status">Creating your account. Please wait.</p>
+        )}
+      </form>
+
+      <button
+        type="button"
+        className="registration-login"
+        onClick={onBack}
+        disabled={submitting}
+      >
+        Already have an account? Log in
+      </button>
+    </section>
+  </main>
+)
 }
 
 export default StudentRegistration

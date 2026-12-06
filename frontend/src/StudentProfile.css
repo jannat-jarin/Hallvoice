@@ -1,0 +1,276 @@
+.student-profile {
+  max-width: 1140px;
+  margin-inline: auto;
+  color: #173e3b;
+}
+
+.student-profile > h1 {
+  margin: 0 0 8px;
+  font-size: 30px;
+}
+
+.student-profile .sp-subtitle {
+  margin: 0 0 26px;
+  color: #718783;
+  font-size: 13px;
+}
+
+.sp-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  align-items: start;
+  gap: 22px;
+}
+
+.sp-main {
+  display: grid;
+  min-width: 0;
+  gap: 22px;
+}
+
+.sp-card {
+  min-width: 0;
+  padding: 24px;
+  border: 1px solid #dce8e5;
+  border-radius: 14px;
+  background: white;
+}
+
+.sp-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 20px;
+  font-size: 17px;
+}
+
+.sp-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.sp-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: #e1f3ec;
+  color: #07584c;
+  font-size: 20px;
+}
+
+.sp-person strong {
+  overflow-wrap: anywhere;
+}
+
+.student-profile .sp-person p {
+  margin: 5px 0 0;
+  color: #718783;
+  font-size: 12px;
+}
+
+.student-profile fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sp-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.sp-field {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 8px;
+}
+
+.sp-wide {
+  grid-column: 1 / -1;
+}
+
+.sp-field label {
+  color: #234b46;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.sp-field input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 12px;
+  border: 1px solid #cddeda;
+  border-radius: 8px;
+  background: white;
+  color: #173e3b;
+  font: inherit;
+  font-size: 13px;
+}
+
+.sp-field input:focus {
+  border-color: #087567;
+  outline: 3px solid #e1f2ed;
+}
+
+.sp-field input[aria-invalid="true"] {
+  border-color: #bc4949;
+}
+
+.sp-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.sp-button {
+  min-height: 40px;
+  padding: 10px 14px;
+  border: 1px solid #cddeda;
+  border-radius: 8px;
+  background: white;
+  color: #07584c;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sp-primary {
+  border-color: #07584c;
+  background: #07584c;
+  color: white;
+}
+
+.sp-button:hover {
+  filter: brightness(0.96);
+}
+
+.sp-button:focus-visible {
+  outline: 3px solid #85c6b6;
+  outline-offset: 3px;
+}
+
+.student-profile fieldset:disabled {
+  opacity: 0.65;
+}
+
+.student-profile fieldset:disabled button {
+  cursor: wait;
+}
+
+.sp-account dl {
+  margin: 0;
+}
+
+.sp-account dl > div {
+  margin-bottom: 20px;
+}
+
+.sp-account dt {
+  margin-bottom: 6px;
+  color: #718783;
+  font-size: 11px;
+}
+
+.sp-account dd {
+  margin: 0;
+  color: #234b46;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.student-profile .sp-account > p {
+  margin: 6px 0 0;
+  color: #718783;
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+.sp-security {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.sp-security > svg {
+  color: #07584c;
+}
+
+.sp-security > div {
+  flex: 1;
+}
+
+.sp-security strong {
+  font-size: 12px;
+}
+
+.student-profile .sp-security p {
+  margin: 5px 0 0;
+  color: #718783;
+  font-size: 11px;
+  line-height: 1.7;
+}
+
+.sp-password-form {
+  margin-top: 24px;
+}
+
+.sp-password-form .sp-field + .sp-field {
+  margin-top: 18px;
+}
+
+.student-profile .sp-error {
+  margin: 8px 0 0;
+  color: #a32626;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.student-profile .sp-success {
+  margin: 16px 0 0;
+  color: #07584c;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.sp-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 1000px) {
+  .sp-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .sp-card {
+    padding: 20px;
+  }
+
+  .sp-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .sp-security > .sp-button {
+    width: 100%;
+  }
+}

@@ -10,7 +10,12 @@ from django.middleware.csrf import get_token
 from django.views.decorators.http import require_GET, require_POST
 from django.contrib.auth import login, logout
 from django.views.decorators.csrf import csrf_protect
+import json
 
+from django.contrib.auth import update_session_auth_hash
+from django.views.decorators.http import require_http_methods
+
+from .serializers import ProfileSerializer, PasswordChangeSerializer
 def api_status(request):
     return JsonResponse({
         "message": "HallVoice API is running"
@@ -106,3 +111,107 @@ def register_view(request):
         },
         status=201,
     )
+def profile_access_error(request):
+    if not request.user.is_authenticated:
+        return JsonResponse(
+            {"message": "Please log in first."},
+            status=401,
+        )
+
+    if request.user.role != "student":
+        return JsonResponse(
+            {"message": "This profile is only available to students."},
+            status=403,
+        )
+
+    return None
+
+
+def read_json_object(request):
+    try:
+        data = json.loads(request.body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return None
+
+    return data if isinstance(data, dict) else None
+
+
+@require_http_methods(["GET", "POST"])
+@csrf_protect
+def profile_view(request):
+    error = profile_access_error(request)
+    if error is not None:
+        return error
+
+    if request.method == "GET":
+        return JsonResponse({
+            "profile": ProfileSerializer(request.user).data
+        })
+
+    data = read_json_object(request)
+    if data is None:
+        return JsonResponse(
+            {"message": "Expected a valid JSON object."},
+            status=400,
+        )
+
+    serializer = ProfileSerializer(
+        request.user,
+        data=data,
+    )
+
+    if not serializer.is_valid():
+        return JsonResponse(
+            {
+                "message": "Please correct the form.",
+                "errors": serializer.errors,
+            },
+            status=400,
+        )
+
+    serializer.save()
+
+    return JsonResponse({
+        "message": "Profile updated successfully.",
+        "profile": serializer.data,
+    })
+
+
+@require_POST
+@csrf_protect
+def change_password_view(request):
+    error = profile_access_error(request)
+    if error is not None:
+        return error
+
+    data = read_json_object(request)
+    if data is None:
+        return JsonResponse(
+            {"message": "Expected a valid JSON object."},
+            status=400,
+        )
+
+    serializer = PasswordChangeSerializer(
+        data=data,
+        context={"user": request.user},
+    )
+
+    if not serializer.is_valid():
+        return JsonResponse(
+            {
+                "message": "Please correct the password form.",
+                "errors": serializer.errors,
+            },
+            status=400,
+        )
+
+    request.user.set_password(
+        serializer.validated_data["new_password"]
+    )
+    request.user.save(update_fields=["password"])
+
+    update_session_auth_hash(request, request.user)
+
+    return JsonResponse({
+        "message": "Password changed successfully."
+    })

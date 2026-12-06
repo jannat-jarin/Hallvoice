@@ -21,6 +21,9 @@ from accounts.views import (
     csrf_token_view,
     session_view,
     logout_view,
+    register_view,
+    profile_view,
+    change_password_view,
 )
 from django.contrib import admin
 from django.urls import path
@@ -29,7 +32,7 @@ from complaints.views import (
     create_complaint,
     hall_issues,
     join_hall_issue,
-    register_view,
+
 )
 
 
@@ -60,5 +63,15 @@ urlpatterns = [
         "api/register/",
         register_view,
         name="api-register",
+    ),
+        path(
+        "api/profile/",
+        profile_view,
+        name="api-profile",
+    ),
+    path(
+        "api/password/change/",
+        change_password_view,
+        name="api-password-change",
     ),
 ]

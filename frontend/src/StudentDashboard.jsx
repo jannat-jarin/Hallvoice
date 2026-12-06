@@ -5,6 +5,7 @@ import ComplaintDetails from './ComplaintDetails'
 import NewComplaint from './NewComplaint'
 import './StudentDashboard.css'
 import HallIssues from './HallIssues'
+import StudentProfile from './StudentProfile'
 import {
   ChartNoAxesColumnIncreasing,
   LayoutDashboard,
@@ -262,10 +263,18 @@ function handleBackFromDetails() {
   <span>Hall Issues</span>
 </button>
 
-  <button type="button" disabled>
-    <UserRound size={19} aria-hidden="true" />
-    <span>Profile</span>
-  </button>
+ <button
+  type="button"
+  aria-current={activePage === "profile" ? "page" : undefined}
+  disabled={submitting}
+  onClick={() => {
+    setActivePage("profile")
+    setSidebarOpen(false)
+  }}
+>
+  <UserRound size={19} aria-hidden="true" />
+  <span>Profile</span>
+</button>
 </nav>
 
        <button
@@ -347,6 +356,9 @@ function handleBackFromDetails() {
           {loadError && <p role="alert">{loadError}</p>}
           {notice && activePage === "complaints" && (
   <p role="status">{notice}</p>
+)}
+{activePage === "profile" && (
+  <StudentProfile />
 )}
 {activePage === "hall" && (
   <HallIssues onViewComplaint={handleViewComplaint} />

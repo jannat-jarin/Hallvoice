@@ -83,3 +83,71 @@ class RegistrationSerializer(serializers.ModelSerializer):
             **validated_data,
             role=User.Role.STUDENT,
         )
+class ProfileSerializer(serializers.ModelSerializer):
+    full_name = serializers.CharField(max_length=150, required=True)
+    email = serializers.EmailField(required=True)
+    block = serializers.CharField(max_length=50, required=True)
+    room_number = serializers.CharField(max_length=30, required=True)
+
+    class Meta:
+        model = User
+        fields = [
+            "username",
+            "role",
+            "full_name",
+            "email",
+            "block",
+            "room_number",
+        ]
+        read_only_fields = ["username", "role"]
+
+    def update(self, instance, validated_data):
+        for field, value in validated_data.items():
+            setattr(instance, field, value)
+
+        instance.first_name = instance.full_name.split()[0]
+        instance.save()
+
+        return instance
+
+
+class PasswordChangeSerializer(serializers.Serializer):
+    current_password = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False,
+    )
+    new_password = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False,
+    )
+    confirm_password = serializers.CharField(
+        write_only=True,
+        trim_whitespace=False,
+    )
+
+    def validate(self, attrs):
+        user = self.context["user"]
+
+        if not user.check_password(attrs["current_password"]):
+            raise serializers.ValidationError({
+                "current_password": ["Current password is incorrect."]
+            })
+
+        if attrs["new_password"] != attrs["confirm_password"]:
+            raise serializers.ValidationError({
+                "confirm_password": ["Passwords do not match."]
+            })
+
+        if attrs["current_password"] == attrs["new_password"]:
+            raise serializers.ValidationError({
+                "new_password": ["Choose a different password."]
+            })
+
+        try:
+            validate_password(attrs["new_password"], user=user)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError({
+                "new_password": error.messages
+            })
+
+        return attrs
