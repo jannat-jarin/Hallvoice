@@ -57,13 +57,16 @@ function DashboardHome({
   ]
 
   const recentComplaints = complaints.slice(0, 5)
+  const awaitingComplaints = complaints.filter(
+    (complaint) => complaint.status === 'awaiting_confirmation'
+  )
 
   return (
     <section className="dashboard-home">
       <div className="dashboard-welcome">
         <div>
           <p className="dashboard-eyebrow">Student dashboard</p>
-          <h1>Welcome back, {user.first_name || user.username}</h1>
+          <h1>Welcome back, {user.full_name || user.username}</h1>
           <p>Track your complaints and help improve your hall.</p>
         </div>
 
@@ -103,6 +106,23 @@ function DashboardHome({
           )
         })}
       </section>
+
+      {!loading && !loadError && awaitingComplaints.length > 0 && (
+        <section className="awaiting-confirmation">
+          <div className="recent-complaints-heading">
+            <div>
+              <h2>Awaiting your confirmation</h2>
+              <p>Review the completed work before we close these complaints.</p>
+            </div>
+          </div>
+
+          <ComplaintTable
+            complaints={awaitingComplaints}
+            onView={onViewComplaint}
+            actionLabel="Review resolution"
+          />
+        </section>
+      )}
 
       <section className="recent-complaints">
         <div className="recent-complaints-heading">

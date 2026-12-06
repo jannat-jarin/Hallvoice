@@ -3,7 +3,7 @@ import StatusBadge from './StatusBadge'
 import './ComplaintDetails.css'
 
 
-function ComplaintTable({ complaints, onView }) { 
+function ComplaintTable({ complaints, onView, actionLabel = 'View' }) {
   if (complaints.length === 0) {
     return (
       <div className="complaint-empty">
@@ -67,7 +67,7 @@ function ComplaintTable({ complaints, onView }) {
     className="complaint-view-button"
     onClick={() => onView(complaint)}
   >
-    View
+    {actionLabel}
     <span className="visually-hidden">
       {" "}complaint HV-{complaint.id}
     </span>

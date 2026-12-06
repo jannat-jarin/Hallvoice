@@ -140,6 +140,9 @@ if (user) {
       user={user}
       onLogout={handleLogout}
       message={message}
+      onUserUpdated={(updatedUser) => {
+        setUser((previous) => ({ ...previous, ...updatedUser }))
+      }}
     />
   )
 }

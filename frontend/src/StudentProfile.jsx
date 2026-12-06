@@ -46,7 +46,7 @@ async function sendProfileRequest(path, payload) {
   return data
 }
 
-function StudentProfile() {
+function StudentProfile({ onProfileUpdated }) {
   const [profile, setProfile] = useState(null)
   const [form, setForm] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -138,6 +138,7 @@ function StudentProfile() {
       setProfile(data.profile)
       setForm(data.profile)
       setMessage(data.message)
+      onProfileUpdated?.(data.profile)
     } catch (error) {
       setErrors(error.fields || {})
       setSaveError(error.message)

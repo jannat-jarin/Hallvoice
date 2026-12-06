@@ -32,7 +32,7 @@ const STATUS_LABELS = {
   closed: "Closed",
 }
 
-function StudentDashboard({ user, onLogout, message }) {
+function StudentDashboard({ user, onLogout, message, onUserUpdated }) {
   const [activePage, setActivePage] = useState("dashboard")
   const [complaints, setComplaints] = useState([])
   const [loading, setLoading] = useState(true)
@@ -195,6 +195,7 @@ function handleComplaintUpdated(updatedComplaint) {
     )
   )
 }
+  const displayName = user.full_name || user.username
   return (
     <div className="student-dashboard">
       {sidebarOpen && (
@@ -350,11 +351,11 @@ function handleComplaintUpdated(updatedComplaint) {
 
     <div className="header-account">
       <span className="user-avatar" aria-hidden="true">
-        {user.username.charAt(0).toUpperCase()}
+        {displayName.charAt(0).toUpperCase()}
       </span>
 
       <div className="user-identity">
-        <strong>{user.username}</strong>
+        <strong>{displayName}</strong>
         <span>Student portal</span>
       </div>
     </div>
@@ -368,7 +369,7 @@ function handleComplaintUpdated(updatedComplaint) {
   <p role="status">{notice}</p>
 )}
 {activePage === "profile" && (
-  <StudentProfile />
+  <StudentProfile onProfileUpdated={onUserUpdated} />
 )}
 {activePage === "hall" && (
   <HallIssues onViewComplaint={handleViewComplaint} />

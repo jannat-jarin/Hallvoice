@@ -150,6 +150,14 @@
   background: white;
 }
 
+.awaiting-confirmation {
+  overflow: hidden;
+  margin-bottom: 30px;
+  border: 1px solid #cde6dc;
+  border-radius: 16px;
+  background: white;
+}
+
 .recent-complaints-heading {
   display: flex;
   align-items: center;

@@ -49,6 +49,7 @@ def login_view(request):
         "user": {
             "username": user.username,
             "role": user.role,
+            "full_name": user.full_name,
         },  
     })
 @require_GET
@@ -61,6 +62,7 @@ def session_view(request):
         "user": {
             "username": request.user.username,
             "role": request.user.role,
+            "full_name": request.user.full_name,
         },
     })
 @require_POST
