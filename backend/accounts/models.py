@@ -13,3 +13,7 @@ class User(AbstractUser):
         choices=Role.choices,
         default=Role.STUDENT,
     )
+
+    full_name = models.CharField(max_length=150, blank=True)
+    block = models.CharField(max_length=50, blank=True)
+    room_number = models.CharField(max_length=30, blank=True)

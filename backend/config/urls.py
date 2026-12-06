@@ -29,6 +29,7 @@ from complaints.views import (
     create_complaint,
     hall_issues,
     join_hall_issue,
+    register_view,
 )
 
 
@@ -54,5 +55,10 @@ urlpatterns = [
         "api/complaints/hall/<int:complaint_id>/join/",
         join_hall_issue,
         name="join-hall-issue",
+    ),
+        path(
+        "api/register/",
+        register_view,
+        name="api-register",
     ),
 ]

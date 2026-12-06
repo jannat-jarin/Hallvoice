@@ -2,7 +2,7 @@
 import { useState, useEffect } from 'react'
 import './App.css'
 import StudentDashboard from './StudentDashboard'
-
+import StudentRegistration from './StudentRegistration'
 function App() {
   
   const [showPassword, setShowPassword] = useState(false)
@@ -11,6 +11,7 @@ function App() {
   const [message, setMessage] = useState("")
   const [user, setUser] = useState(null)
   const [checkingSession, setCheckingSession] = useState(true)
+  const [authPage, setAuthPage] = useState("login")
 
 useEffect(() => {
   const controller = new AbortController()
@@ -142,6 +143,23 @@ if (user) {
     />
   )
 }
+if (authPage === "register") {
+  return (
+    <StudentRegistration
+      onBack={() => {
+        setAuthPage("login")
+        setMessage("")
+      }}
+      onRegistered={(username, successMessage) => {
+        setIdentifier(username)
+        setPassword("")
+        setShowPassword(false)
+        setMessage(successMessage)
+        setAuthPage("login")
+      }}
+    />
+  )
+}
   return (
     <>
       
@@ -198,6 +216,17 @@ onChange={(event) => {
        </div>
 <button type="submit" className="login-button">
   Log in
+</button>
+<button
+  type="button"
+  className="login-register-link"
+  onClick={() => {
+    setPassword("")
+    setMessage("")
+    setAuthPage("register")
+  }}
+>
+  New student? Create an account
 </button>
 <p role="status">{message}</p>
 </form>
