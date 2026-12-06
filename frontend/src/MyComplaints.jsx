@@ -9,6 +9,7 @@ function MyComplaints({
   loading,
   loadError,
   onNewComplaint,
+   onViewComplaint,
 }) {
   const [search, setSearch] = useState("")
   const [category, setCategory] = useState("")
@@ -128,14 +129,20 @@ function MyComplaints({
 
           <div className="my-complaints-table">
             {complaints.length === 0 ? (
-              <ComplaintTable complaints={[]} />
+              <ComplaintTable 
+               complaints={[]} 
+               onView={onViewComplaint}
+               />
             ) : filteredComplaints.length === 0 ? (
               <div className="complaint-empty">
                 <h3>No matching complaints</h3>
                 <p>Try another search or clear the filters.</p>
               </div>
             ) : (
-              <ComplaintTable complaints={filteredComplaints} />
+              <ComplaintTable
+  complaints={filteredComplaints}
+  onView={onViewComplaint}
+/>
             )}
           </div>
         </>

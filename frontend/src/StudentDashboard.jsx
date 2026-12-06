@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import DashboardHome from './DashboardHome'
 import MyComplaints from './MyComplaints'
+import ComplaintDetails from './ComplaintDetails'
 import './StudentDashboard.css'
 import {
   ChartNoAxesColumnIncreasing,
@@ -38,6 +39,8 @@ function StudentDashboard({ user, onLogout, message }) {
   const [fieldErrors, setFieldErrors] = useState({})
   const [notice, setNotice] = useState("")
   const [sidebarOpen, setSidebarOpen] = useState(false)
+  const [selectedComplaint, setSelectedComplaint] = useState(null)
+  const [detailsSource, setDetailsSource] = useState("complaints")
 
   useEffect(() => {
     const controller = new AbortController()
@@ -160,6 +163,17 @@ function StudentDashboard({ user, onLogout, message }) {
       ).length,
     },
   ]
+  function handleViewComplaint(complaint) {
+  setSelectedComplaint(complaint)
+  setDetailsSource(activePage)
+  setActivePage("details")
+  setSidebarOpen(false)
+}
+
+function handleBackFromDetails() {
+  setActivePage(detailsSource)
+  setSelectedComplaint(null)
+}
 
   return (
     <div className="student-dashboard">
@@ -322,6 +336,7 @@ function StudentDashboard({ user, onLogout, message }) {
     loadError={loadError}
     onNewComplaint={() => setActivePage("new")}
     onViewAll={() => setActivePage("complaints")}
+     onViewComplaint={handleViewComplaint}
   />
 )}
 
@@ -403,6 +418,13 @@ function StudentDashboard({ user, onLogout, message }) {
     loading={loading}
     loadError={loadError}
     onNewComplaint={() => setActivePage("new")}
+    onViewComplaint={handleViewComplaint}
+  />
+)}
+{activePage === "details" && selectedComplaint && (
+  <ComplaintDetails
+    complaint={selectedComplaint}
+    onBack={handleBackFromDetails}
   />
 )}
 

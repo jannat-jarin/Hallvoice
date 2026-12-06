@@ -1,12 +1,9 @@
 import './DashboardHome.css'
-const STATUS_LABELS = {
-  pending: "Pending",
-  in_progress: "In Progress",
-  awaiting_confirmation: "Awaiting Confirmation",
-  closed: "Closed",
-}
+import StatusBadge from './StatusBadge'
+import './ComplaintDetails.css'
 
-function ComplaintTable({ complaints }) {
+
+function ComplaintTable({ complaints, onView }) { 
   if (complaints.length === 0) {
     return (
       <div className="complaint-empty">
@@ -32,6 +29,7 @@ function ComplaintTable({ complaints }) {
             <th scope="col">Location</th>
             <th scope="col">Status</th>
             <th scope="col">Submitted</th>
+            <th scope="col">View</th>
           </tr>
         </thead>
 
@@ -50,9 +48,7 @@ function ComplaintTable({ complaints }) {
               <td>{complaint.location}</td>
 
               <td>
-                <span className={`status-badge status-${complaint.status}`}>
-                  {STATUS_LABELS[complaint.status] || complaint.status}
-                </span>
+               <StatusBadge status={complaint.status} />
               </td>
 
               <td className="complaint-date">
@@ -65,6 +61,18 @@ function ComplaintTable({ complaints }) {
                   }
                 )}
               </td>
+              <td>
+  <button
+    type="button"
+    className="complaint-view-button"
+    onClick={() => onView(complaint)}
+  >
+    View
+    <span className="visually-hidden">
+      {" "}complaint HV-{complaint.id}
+    </span>
+  </button>
+</td>
             </tr>
           ))}
         </tbody>

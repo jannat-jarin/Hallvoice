@@ -17,6 +17,7 @@ function DashboardHome({
   loadError,
   onNewComplaint,
   onViewAll,
+  onViewComplaint,
 }) {
   const cards = [
     {
@@ -133,7 +134,10 @@ function DashboardHome({
         )}
 
         {!loading && !loadError && (
-          <ComplaintTable complaints={recentComplaints} />
+          <ComplaintTable
+  complaints={recentComplaints}
+  onView={onViewComplaint}
+/>
         )}
       </section>
     </section>
