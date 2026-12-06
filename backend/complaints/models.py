@@ -20,6 +20,14 @@ class Complaint(models.Model):
     category = models.CharField(max_length=50)
     location = models.CharField(max_length=200)
 
+    is_shared = models.BooleanField(default=False)
+
+    affected_students = models.ManyToManyField(
+        settings.AUTH_USER_MODEL,
+        blank=True,
+        related_name="affected_complaints",
+    )
+
     status = models.CharField(
         max_length=30,
         choices=Status.choices,

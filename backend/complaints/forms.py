@@ -6,5 +6,10 @@ from .models import Complaint
 class ComplaintForm(forms.ModelForm):
     class Meta:
         model = Complaint
-        fields = ["title", "description", "category", "location"]
-        
+        fields = [
+            "title",
+            "description",
+            "category",
+            "location",
+            "is_shared",
+        ]

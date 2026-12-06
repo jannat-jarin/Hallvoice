@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import DashboardHome from './DashboardHome'
 import MyComplaints from './MyComplaints'
 import ComplaintDetails from './ComplaintDetails'
+import NewComplaint from './NewComplaint'
 import './StudentDashboard.css'
+import HallIssues from './HallIssues'
 import {
   ChartNoAxesColumnIncreasing,
   LayoutDashboard,
@@ -19,6 +21,7 @@ const EMPTY_FORM = {
   description: "",
   category: "",
   location: "",
+  is_shared: false,
 }
 
 const STATUS_LABELS = {
@@ -82,12 +85,18 @@ function StudentDashboard({ user, onLogout, message }) {
   }, [])
 
   function handleFieldChange(event) {
-    const { name, value } = event.target
+    const { name, value,type,checked } = event.target
 
     setForm((previous) => ({
       ...previous,
-      [name]: value,
+       [name]: type === "checkbox" ? checked : value,
     }))
+     setFieldErrors((previous) => ({
+    ...previous,
+    [name]: [],
+  }))
+
+  setFormError("")
   }
 
   async function handleSubmit(event) {
@@ -238,10 +247,20 @@ function handleBackFromDetails() {
     <span>New Complaint</span>
   </button>
 
-  <button type="button" disabled>
-    <Users size={19} aria-hidden="true" />
-    <span>Hall Issues</span>
-  </button>
+  
+
+  <button
+  type="button"
+  aria-current={activePage === "hall" ? "page" : undefined}
+  disabled={submitting}
+  onClick={() => {
+    setActivePage("hall")
+    setSidebarOpen(false)
+  }}
+>
+  <Users size={19} aria-hidden="true" />
+  <span>Hall Issues</span>
+</button>
 
   <button type="button" disabled>
     <UserRound size={19} aria-hidden="true" />
@@ -326,7 +345,12 @@ function handleBackFromDetails() {
         <main className="student-content">
           {loading && <p role="status">Loading complaints...</p>}
           {loadError && <p role="alert">{loadError}</p>}
-          {notice && <p role="status">{notice}</p>}
+          {notice && activePage === "complaints" && (
+  <p role="status">{notice}</p>
+)}
+{activePage === "hall" && (
+  <HallIssues onViewComplaint={handleViewComplaint} />
+)}
 
          {activePage === "dashboard" && (
   <DashboardHome
@@ -340,77 +364,17 @@ function handleBackFromDetails() {
   />
 )}
 
-          {activePage === "new" && (
-            <section>
-              <h1>Submit a complaint</h1>
-              <p>Describe the problem so the hall team can take action.</p>
-
-              <form className="complaint-form" onSubmit={handleSubmit}>
-                <fieldset disabled={submitting}>
-                  <legend>Complaint details</legend>
-
-                  <label htmlFor="complaint-title">Title</label>
-                  <input
-                    id="complaint-title"
-                    name="title"
-                    value={form.title}
-                    onChange={handleFieldChange}
-                    maxLength={200}
-                    required
-                  />
-
-                  <label htmlFor="complaint-description">Description</label>
-                  <textarea
-                    id="complaint-description"
-                    name="description"
-                    value={form.description}
-                    onChange={handleFieldChange}
-                    rows={5}
-                    required
-                  />
-
-                  <label htmlFor="complaint-category">Category</label>
-                  <select
-                    id="complaint-category"
-                    name="category"
-                    value={form.category}
-                    onChange={handleFieldChange}
-                    required
-                  >
-                    <option value="">Select a category</option>
-                    <option value="Electrical">Electrical</option>
-                    <option value="Plumbing">Plumbing</option>
-                    <option value="Water supply">Water supply</option>
-                    <option value="Facilities">Facilities</option>
-                    <option value="Safety">Safety</option>
-                    <option value="Other">Other</option>
-                  </select>
-
-                  <label htmlFor="complaint-location">Location</label>
-                  <input
-                    id="complaint-location"
-                    name="location"
-                    value={form.location}
-                    onChange={handleFieldChange}
-                    maxLength={200}
-                    required
-                  />
-
-                  <button className="complaint-submit" type="submit">
-                    {submitting ? "Submitting..." : "Submit complaint"}
-                  </button>
-                </fieldset>
-
-                {formError && <p role="alert">{formError}</p>}
-
-                {Object.entries(fieldErrors).map(([field, errors]) => (
-                  <p role="alert" key={field}>
-                    {field}: {errors.join(" ")}
-                  </p>
-                ))}
-              </form>
-            </section>
-          )}
+        {activePage === "new" && (
+  <NewComplaint
+    form={form}
+    submitting={submitting}
+    formError={formError}
+    fieldErrors={fieldErrors}
+    onFieldChange={handleFieldChange}
+    onSubmit={handleSubmit}
+    onCancel={() => setActivePage("complaints")}
+  />
+)}
 
          {activePage === "complaints" && (
   <MyComplaints

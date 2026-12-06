@@ -1,0 +1,251 @@
+.hall-issues {
+  max-width: 1180px;
+  margin-inline: auto;
+}
+
+.hall-issues .hi-heading h1 {
+  margin: 0 0 8px;
+  font-size: clamp(26px, 3vw, 32px);
+}
+
+.hall-issues .hi-heading p {
+  margin: 0;
+  color: #718783;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.hi-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 26px 0;
+  padding: 18px;
+  border-radius: 10px;
+  background: #eaf6f1;
+  color: #07584c;
+}
+
+.hi-info > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.hi-info strong {
+  font-size: 13px;
+}
+
+.hall-issues .hi-info p {
+  margin: 5px 0 0;
+  color: #6a8580;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.hi-filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.hi-filters label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 8px;
+  color: #234b46;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hi-filters select {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid #cddeda;
+  border-radius: 8px;
+  background: white;
+  color: #234b46;
+  font: inherit;
+  font-weight: 400;
+}
+
+.hi-results {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.hall-issues .hi-results p {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.hi-results button,
+.hi-empty button {
+  padding: 8px 12px;
+  border: 1px solid #cddeda;
+  border-radius: 8px;
+  background: white;
+  color: #07584c;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.hi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.hi-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid #dce8e5;
+  border-radius: 14px;
+  background: white;
+  overflow-wrap: anywhere;
+}
+
+.hi-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.hi-id {
+  color: #07584c;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.hi-card h2 {
+  margin: 18px 0 22px;
+  color: #173e3b;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.hall-issues .hi-category {
+  margin: 0 0 8px;
+  color: #78908a;
+  font-size: 12px;
+}
+
+.hi-location,
+.hi-affected {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.hi-location svg,
+.hi-affected svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.hall-issues .hi-location {
+  margin: 0 0 24px;
+  color: #6b837e;
+}
+
+.hall-issues .hi-affected {
+  margin: auto 0 16px;
+  color: #35665d;
+}
+
+.hi-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.hi-card-actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 38px;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hi-join {
+  padding: 9px 12px;
+  border: 1px solid #bed7ce;
+  background: white;
+  color: #07584c;
+}
+
+.hi-join:hover:not(:disabled) {
+  background: #edf7f2;
+}
+
+.hi-join:disabled {
+  background: #edf7f2;
+  color: #58776d;
+  cursor: default;
+}
+
+.hi-view {
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: #07584c;
+}
+
+.hi-empty {
+  padding: 40px 22px;
+  border: 1px solid #dce8e5;
+  border-radius: 14px;
+  background: white;
+  text-align: center;
+}
+
+.hi-empty h2 {
+  font-size: 18px;
+}
+
+.hi-empty p {
+  color: #718783;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.hi-message {
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #eaf6f1;
+  font-size: 13px;
+}
+
+.hall-issues button:focus-visible,
+.hi-filters select:focus-visible {
+  outline: 3px solid #85c6b6;
+  outline-offset: 3px;
+}
+
+@media (max-width: 700px) {
+  .hi-grid,
+  .hi-filters {
+    grid-template-columns: 1fr;
+  }
+}

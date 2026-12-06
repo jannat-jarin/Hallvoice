@@ -24,7 +24,12 @@ from accounts.views import (
 )
 from django.contrib import admin
 from django.urls import path
-from complaints.views import my_complaints, create_complaint
+from complaints.views import (
+    my_complaints,
+    create_complaint,
+    hall_issues,
+    join_hall_issue,
+)
 
 
 urlpatterns = [
@@ -40,4 +45,14 @@ urlpatterns = [
     create_complaint,
     name='create-complaint',
 ),
+    path(
+        "api/complaints/hall/",
+        hall_issues,
+        name="hall-issues",
+    ),
+    path(
+        "api/complaints/hall/<int:complaint_id>/join/",
+        join_hall_issue,
+        name="join-hall-issue",
+    ),
 ]
