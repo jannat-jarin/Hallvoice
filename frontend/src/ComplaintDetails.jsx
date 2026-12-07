@@ -28,6 +28,8 @@ function ComplaintDetails({ complaint, onBack, onUpdated }) {
   const [actionError, setActionError] = useState('')
   const [message, setMessage] = useState('')
   const [reason, setReason] = useState('')
+  const [loadedEvidence, setLoadedEvidence] = useState([])
+  const [evidenceErrors, setEvidenceErrors] = useState([])
 
   const actionLock = useRef(false)
   const reopenDialog = useRef(null)
@@ -40,6 +42,8 @@ function ComplaintDetails({ complaint, onBack, onUpdated }) {
       setLoadError('')
       setActionError('')
       setMessage('')
+      setLoadedEvidence([])
+      setEvidenceErrors([])
 
       try {
         const response = await fetch(
@@ -259,6 +263,48 @@ function ComplaintDetails({ complaint, onBack, onUpdated }) {
                     <dd>{formatDate(current.created_at)}</dd>
                   </div>
                 </dl>
+
+                <div className="submitted-evidence">
+                  <h3>Submitted evidence</h3>
+
+                  {current.evidence?.length === 0 && (
+                    <p className="evidence-empty">No image attached</p>
+                  )}
+
+                  {current.evidence?.length > 0 && (
+                    <div className="evidence-images">
+                      {current.evidence.map((evidence) => {
+                        if (evidenceErrors.includes(evidence.id)) {
+                          return (
+                            <p className="evidence-error" role="alert" key={evidence.id}>
+                              Evidence image could not be loaded.
+                            </p>
+                          )
+                        }
+
+                        return (
+                          <div className="evidence-image" key={evidence.id}>
+                            {!loadedEvidence.includes(evidence.id) && (
+                              <p className="evidence-loading" role="status">
+                                Loading image…
+                              </p>
+                            )}
+                            <img
+                              src={`${API}${evidence.image_url}`}
+                              alt={`Submitted evidence for ${current.title}`}
+                              onLoad={() => {
+                                setLoadedEvidence((previous) => [...previous, evidence.id])
+                              }}
+                              onError={() => {
+                                setEvidenceErrors((previous) => [...previous, evidence.id])
+                              }}
+                            />
+                          </div>
+                        )
+                      })}
+                    </div>
+                  )}
+                </div>
               </article>
 
               {current.is_owner && (

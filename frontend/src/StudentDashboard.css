@@ -8,6 +8,13 @@
   text-align: left;
 }
 
+#root:has(.student-dashboard) {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  border-inline: 0;
+}
+
 .student-sidebar {
   display: flex;
   flex-direction: column;
@@ -277,6 +284,7 @@
 }
 .student-dashboard {
   grid-template-columns: minmax(0, 1fr);
+  position: relative;
 }
 
 .student-sidebar {
@@ -285,13 +293,20 @@
   left: 0;
   z-index: 30;
   width: min(280px, 85vw);
-  min-height: max(100dvh, 800px);
+  bottom: 0;
+  min-height: 100%;
   height: auto;
+  overflow: visible;
   box-shadow: 8px 0 30px rgb(0 0 0 / 12%);
 }
 
 .student-sidebar[hidden] {
   display: none;
+}
+
+.student-sidebar:not([hidden]) ~ .student-workspace .sidebar-toggle {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .sidebar-backdrop {
@@ -314,6 +329,34 @@
   background: white;
   color: #07584c;
   font-size: 22px;
+  cursor: pointer;
+}
+
+.sidebar-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 40px;
+}
+
+.sidebar-heading .student-brand {
+  min-width: 0;
+  margin: 0;
+}
+
+.sidebar-close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #dce8e5;
+  border-radius: 8px;
+  background: white;
+  color: #07584c;
+  font: inherit;
   cursor: pointer;
 }
 
@@ -498,7 +541,23 @@
 
 @media (max-width: 600px) {
   .student-header > .header-right {
+    width: 100%;
+    justify-content: space-between;
     gap: 12px;
+  }
+
+  .student-content {
+    padding: 16px;
+  }
+
+  .header-right .header-account {
+    max-width: calc(100% - 126px);
+  }
+
+  .user-identity strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 .student-brand {
@@ -542,4 +601,22 @@
   background: #eaf5f1;
   color: #07584c;
   font-weight: 600;
+}
+.header-right .language-switch button {
+  min-width: 30px;
+  min-height: 28px;
+  cursor: pointer;
+}
+
+.header-right .language-switch button[aria-pressed="true"] {
+  color: #07584c;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.header-right .language-switch button:focus-visible {
+  outline: 2px solid #85c6b6;
+  outline-offset: 3px;
+  border-radius: 3px;
 }

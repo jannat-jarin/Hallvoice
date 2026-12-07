@@ -5,6 +5,7 @@ import ComplaintDetails from './ComplaintDetails'
 import NewComplaint from './NewComplaint'
 import './StudentDashboard.css'
 import HallIssues from './HallIssues'
+import { useLanguage } from './LanguageContext'
 import StudentProfile from './StudentProfile'
 import {
   ChartNoAxesColumnIncreasing,
@@ -23,16 +24,11 @@ const EMPTY_FORM = {
   category: "",
   location: "",
   is_shared: false,
-}
-
-const STATUS_LABELS = {
-  pending: "Pending",
-  in_progress: "In Progress",
-  awaiting_confirmation: "Awaiting Confirmation",
-  closed: "Closed",
+  evidence: [],
 }
 
 function StudentDashboard({ user, onLogout, message, onUserUpdated }) {
+  const { language, changeLanguage, t } = useLanguage()
   const [activePage, setActivePage] = useState("dashboard")
   const [complaints, setComplaints] = useState([])
   const [loading, setLoading] = useState(true)
@@ -100,10 +96,29 @@ function StudentDashboard({ user, onLogout, message, onUserUpdated }) {
   setFormError("")
   }
 
+  function handleEvidenceChange(event) {
+    setForm((previous) => ({
+      ...previous,
+      evidence: [
+        ...previous.evidence,
+        ...Array.from(event.target.files),
+      ].slice(0, 3),
+    }))
+    setFieldErrors((previous) => ({ ...previous, evidence: [] }))
+    setFormError("")
+  }
+
+  function handleRemoveEvidence(index) {
+    setForm((previous) => ({
+      ...previous,
+      evidence: previous.evidence.filter((item, itemIndex) => itemIndex !== index),
+    }))
+  }
+
   async function handleSubmit(event) {
     event.preventDefault()
 
-    if (submitting) 
+    if (submitting) return
 
     setSubmitting(true)
     setFormError("")
@@ -125,10 +140,18 @@ function StudentDashboard({ user, onLogout, message, onUserUpdated }) {
         method: "POST",
         credentials: "include",
         headers: {
-          "Content-Type": "application/json",
           "X-CSRFToken": csrfData.csrfToken,
         },
-        body: JSON.stringify(form),
+        body: (() => {
+          const data = new FormData()
+          data.append("title", form.title)
+          data.append("description", form.description)
+          data.append("category", form.category)
+          data.append("location", form.location)
+          data.append("is_shared", form.is_shared ? "true" : "false")
+          form.evidence.forEach((image) => data.append("evidence", image))
+          return data
+        })(),
       })
 
       if (!response.headers.get("content-type")?.includes("application/json")) {
@@ -153,26 +176,6 @@ function StudentDashboard({ user, onLogout, message, onUserUpdated }) {
     }
   }
 
-  const summaryCards = [
-    {
-      label: "Total Complaints",
-      count: complaints.length,
-    },
-    {
-      label: "Pending",
-      count: complaints.filter((item) => item.status === "pending").length,
-    },
-    {
-      label: "In Progress",
-      count: complaints.filter((item) => item.status === "in_progress").length,
-    },
-    {
-      label: "Awaiting Confirmation",
-      count: complaints.filter(
-        (item) => item.status === "awaiting_confirmation"
-      ).length,
-    },
-  ]
   function handleViewComplaint(complaint) {
   setSelectedComplaint(complaint)
   setDetailsSource(activePage)
@@ -202,7 +205,7 @@ function handleComplaintUpdated(updatedComplaint) {
   <button
     type="button"
     className="sidebar-backdrop"
-    aria-label="Close navigation"
+    aria-label={t('closeNavigation')}
     onClick={() => setSidebarOpen(false)}
   />
 )}
@@ -305,7 +308,7 @@ function handleComplaintUpdated(updatedComplaint) {
     <button
   type="button"
   className="sidebar-toggle"
-  aria-label="Open navigation"
+  aria-label={t('openNavigation')}
   aria-expanded={sidebarOpen}
   aria-controls="student-sidebar"
   onClick={() => setSidebarOpen(true)}
@@ -320,12 +323,30 @@ function handleComplaintUpdated(updatedComplaint) {
   </div>
 
   <div className="header-right">
-    <div className="language-switch" aria-label="Language selection">
-      <button type="button" disabled lang="en">EN</button>
-      <span aria-hidden="true">/</span>
-      <button type="button" disabled lang="bn">বাংলা</button>
-    </div>
+    <div
+  className="language-switch"
+  aria-label={t('languageSelection')}
+>
+  <button
+    type="button"
+    lang="en"
+    aria-pressed={language === 'en'}
+    onClick={() => changeLanguage('en')}
+  >
+    EN
+  </button>
 
+  <span aria-hidden="true">/</span>
+
+  <button
+    type="button"
+    lang="bn"
+    aria-pressed={language === 'bn'}
+    onClick={() => changeLanguage('bn')}
+  >
+    বাংলা
+  </button>
+</div>
     <button
       type="button"
       className="notification-button"
@@ -363,7 +384,9 @@ function handleComplaintUpdated(updatedComplaint) {
 </header>
 
         <main className="student-content">
-          {loading && <p role="status">Loading complaints...</p>}
+          {loading && (
+           <p role="status">{t('loadingComplaints')}</p>
+           )}
           {loadError && <p role="alert">{loadError}</p>}
           {notice && activePage === "complaints" && (
   <p role="status">{notice}</p>
@@ -394,6 +417,8 @@ function handleComplaintUpdated(updatedComplaint) {
     formError={formError}
     fieldErrors={fieldErrors}
     onFieldChange={handleFieldChange}
+    onEvidenceChange={handleEvidenceChange}
+    onRemoveEvidence={handleRemoveEvidence}
     onSubmit={handleSubmit}
     onCancel={() => setActivePage("complaints")}
   />

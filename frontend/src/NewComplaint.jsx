@@ -1,4 +1,5 @@
-import { ClipboardList, Info, Send } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { ClipboardList, ImagePlus, Info, Send, X } from 'lucide-react'
 import './NewComplaint.css'
 
 
@@ -17,9 +18,48 @@ function NewComplaint({
   formError,
   fieldErrors,
   onFieldChange,
+  onEvidenceChange,
+  onRemoveEvidence,
   onSubmit,
   onCancel,
 }) {
+  const [previews, setPreviews] = useState([])
+  const previewsRef = useRef([])
+
+  useEffect(() => {
+    return () => {
+      previewsRef.current.forEach((preview) => URL.revokeObjectURL(preview.url))
+    }
+  }, [])
+
+  function handleEvidenceInput(event) {
+    const selected = Array.from(event.target.files)
+      .slice(0, 3 - form.evidence.length)
+      .map((image) => ({
+        name: image.name,
+        url: URL.createObjectURL(image),
+      }))
+
+    setPreviews((previous) => {
+      const next = [...previous, ...selected]
+      previewsRef.current = next
+      return next
+    })
+    onEvidenceChange(event)
+    event.target.value = ''
+  }
+
+  function handleEvidenceRemove(index) {
+    setPreviews((previous) => {
+      const removed = previous[index]
+      if (removed) URL.revokeObjectURL(removed.url)
+      const next = previous.filter((item, itemIndex) => itemIndex !== index)
+      previewsRef.current = next
+      return next
+    })
+    onRemoveEvidence(index)
+  }
+
   function getError(field) {
     const errors = fieldErrors[field]
     return Array.isArray(errors) ? errors.join(' ') : errors || ''
@@ -138,6 +178,51 @@ function NewComplaint({
                 )}
               </div>
             </div>
+            <div className="nc-field nc-evidence-field">
+              <div className="nc-label-row">
+                <label htmlFor="new-evidence">Images (optional)</label>
+                <span>{form.evidence.length} of 3 uploaded</span>
+              </div>
+
+              <div className="nc-evidence-picker">
+                <ImagePlus size={20} aria-hidden="true" />
+                <label htmlFor="new-evidence">Choose images</label>
+                <p>JPG or PNG, up to 3 images, 5 MB each.</p>
+                <input
+                  id="new-evidence"
+                  type="file"
+                  accept="image/jpeg,image/png"
+                  multiple
+                  disabled={form.evidence.length >= 3}
+                  onChange={handleEvidenceInput}
+                  {...errorProps('evidence')}
+                />
+              </div>
+
+              {previews.length > 0 && (
+                <div className="nc-evidence-list">
+                  {previews.map((preview, index) => (
+                    <div className="nc-evidence-preview" key={preview.url}>
+                      <img src={preview.url} alt={`Selected image: ${preview.name}`} />
+                      <span>{preview.name}</span>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${preview.name}`}
+                        onClick={() => handleEvidenceRemove(index)}
+                      >
+                        <X size={16} aria-hidden="true" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {getError('evidence') && (
+                <p id="new-evidence-error" className="nc-error">
+                  {getError('evidence')}
+                </p>
+              )}
+            </div>
             <div className="nc-sharing">
   <label htmlFor="new-is-shared">
     <input
@@ -154,7 +239,7 @@ function NewComplaint({
 
   <p id="new-sharing-help">
     Only share common-area problems. The title, description and
-    location will be visible to other students. Do not include
+    location and attached images will be visible to other students. Do not include
     names, student IDs, phone numbers or private room information.
   </p>
 </div>

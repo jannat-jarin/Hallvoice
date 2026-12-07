@@ -6,11 +6,12 @@ import {
   Plus,
   ArrowRight,
 } from 'lucide-react'
-
+import { useLanguage } from './LanguageContext'
 import ComplaintTable from './ComplaintTable'
 import './DashboardHome.css'
 
 function DashboardHome({
+
   user,
   complaints,
   loading,
@@ -18,7 +19,10 @@ function DashboardHome({
   onNewComplaint,
   onViewAll,
   onViewComplaint,
-}) {
+})
+{
+  const { t } = useLanguage()
+
   const cards = [
     {
       label: "Total Complaints",
@@ -65,9 +69,13 @@ function DashboardHome({
     <section className="dashboard-home">
       <div className="dashboard-welcome">
         <div>
-          <p className="dashboard-eyebrow">Student dashboard</p>
-          <h1>Welcome back, {user.full_name || user.username}</h1>
-          <p>Track your complaints and help improve your hall.</p>
+          <p className="dashboard-eyebrow">{t('studentDashboard')}</p>
+          <h1>
+  {t('welcomeBack', {
+    name: user.full_name || user.username,
+  })}
+</h1>
+          <p>{t('dashboardDescription')}</p>
         </div>
 
         <button

@@ -3,13 +3,72 @@ import json
 
 from django.db import transaction
 from django.db.models import Count
-from django.http import JsonResponse
+from django.http import FileResponse, JsonResponse
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_POST
 from django.utils import timezone
-from .models import ComplaintReview
+from .models import ComplaintEvidence, ComplaintReview
 from .forms import ComplaintForm
 from .models import Complaint
+
+MAX_EVIDENCE_IMAGES = 3
+MAX_EVIDENCE_SIZE = 5 * 1024 * 1024
+ALLOWED_EVIDENCE_TYPES = {"image/jpeg", "image/png"}
+
+
+def evidence_data(complaint):
+    return [
+        {
+            "id": evidence.id,
+            "image_url": (
+                f"/api/complaints/{complaint.id}/"
+                f"evidence/{evidence.id}/"
+            ),
+        }
+        for evidence in complaint.evidence.all()
+    ]
+
+
+def can_view_evidence(complaint, user):
+    if not user.is_authenticated:
+        return False
+
+    if complaint.is_shared:
+        return True
+
+    return (
+        complaint.student_id == user.id
+        or user.role in ["staff", "authority"]
+    )
+
+
+def validate_evidence(files):
+    errors = []
+
+    if len(files) > MAX_EVIDENCE_IMAGES:
+        errors.append("You can attach up to 3 images.")
+
+    for image in files:
+        if image.content_type not in ALLOWED_EVIDENCE_TYPES:
+            errors.append("Attach JPG or PNG images only.")
+            continue
+
+        if image.size > MAX_EVIDENCE_SIZE:
+            errors.append("Each image must be 5 MB or smaller.")
+            continue
+
+        try:
+            from PIL import Image
+
+            picture = Image.open(image)
+            picture.verify()
+            if picture.format not in ["JPEG", "PNG"]:
+                errors.append("Attach JPG or PNG images only.")
+            image.seek(0)
+        except Exception:
+            errors.append("One of the selected files is not a valid image.")
+
+    return errors
 
 def complaint_data(complaint):
     return {
@@ -70,13 +129,16 @@ def create_complaint(request):
     if error is not None:
         return error
 
-    try:
-        data = json.loads(request.body)
-    except (json.JSONDecodeError, UnicodeDecodeError):
-        return JsonResponse(
-            {"message": "Invalid JSON data."},
-            status=400,
-        )
+    if request.content_type and request.content_type.startswith("multipart/form-data"):
+        data = request.POST.copy()
+    else:
+        try:
+            data = json.loads(request.body)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            return JsonResponse(
+                {"message": "Invalid JSON data."},
+                status=400,
+            )
 
     if not isinstance(data, dict):
         return JsonResponse(
@@ -84,19 +146,28 @@ def create_complaint(request):
             status=400,
         )
 
-    if "is_shared" in data and not isinstance(data["is_shared"], bool):
+    if (
+        "is_shared" in data
+        and not isinstance(data["is_shared"], bool)
+        and data["is_shared"] not in ["true", "false"]
+    ):
         return JsonResponse(
             {"message": "Invalid sharing permission."},
             status=400,
         )
 
+    files = request.FILES.getlist("evidence")
+    evidence_errors = validate_evidence(files)
+
     form = ComplaintForm(data)
 
-    if not form.is_valid():
+    if not form.is_valid() or evidence_errors:
         errors = {
             field: [error["message"] for error in messages]
             for field, messages in form.errors.get_json_data().items()
         }
+        if evidence_errors:
+            errors["evidence"] = evidence_errors
 
         return JsonResponse(
             {
@@ -110,6 +181,12 @@ def create_complaint(request):
     complaint.student = request.user
     complaint.status = Complaint.Status.PENDING
     complaint.save()
+
+    for image in files:
+        ComplaintEvidence.objects.create(
+            complaint=complaint,
+            image=image,
+        )
 
     return JsonResponse(
         {
@@ -198,6 +275,7 @@ def student_complaint_details(complaint, user):
         and user.role == "student"
         and complaint.status == Complaint.Status.AWAITING_CONFIRMATION
     )
+    item["evidence"] = evidence_data(complaint)
 
     # Shared issue দেখার অনুমতি মানে private review history দেখার অনুমতি নয়।
     if not is_owner:
@@ -251,6 +329,25 @@ def complaint_details(request, complaint_id):
             request.user,
         )
     })
+
+
+@require_GET
+def complaint_evidence(request, complaint_id, evidence_id):
+    evidence = (
+        ComplaintEvidence.objects
+        .select_related("complaint")
+        .filter(id=evidence_id, complaint_id=complaint_id)
+        .first()
+    )
+
+    if evidence is None or not can_view_evidence(
+        evidence.complaint,
+        request.user,
+    ):
+        return JsonResponse({"message": "Evidence not found."}, status=404)
+
+    evidence.image.open("rb")
+    return FileResponse(evidence.image)
 
 
 @require_POST

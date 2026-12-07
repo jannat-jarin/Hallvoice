@@ -46,6 +46,7 @@
 }
 
 .dashboard-primary-button {
+  min-height: 44px;
   padding: 13px 18px;
   border: 1px solid #07584c;
   border-radius: 10px;
@@ -181,7 +182,9 @@
 }
 
 .complaint-table-scroll {
+  max-width: 100%;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
 }
 
 .complaint-table {
@@ -282,5 +285,13 @@
 
   .dashboard-stat-card {
     padding: 18px;
+  }
+
+  .dashboard-primary-button {
+    width: 100%;
+  }
+
+  .dashboard-text-button {
+    min-height: 44px;
   }
 }

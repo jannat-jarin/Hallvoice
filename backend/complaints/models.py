@@ -45,6 +45,17 @@ class Complaint(models.Model):
     def __str__(self):
         return self.title
 
+
+class ComplaintEvidence(models.Model):
+    complaint = models.ForeignKey(
+        Complaint,
+        on_delete=models.CASCADE,
+        related_name="evidence",
+    )
+    image = models.ImageField(upload_to="complaint_evidence/%Y/%m/%d")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
 class ComplaintReview(models.Model):
     class Action(models.TextChoices):
         CONFIRMED = "confirmed", "Resolution confirmed"
@@ -65,4 +76,4 @@ class ComplaintReview(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["-created_at", "-id"]    
+        ordering = ["-created_at", "-id"]

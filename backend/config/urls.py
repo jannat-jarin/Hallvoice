@@ -33,6 +33,7 @@ from complaints.views import (
     hall_issues,
     join_hall_issue,
     complaint_details,
+    complaint_evidence,
     review_complaint,
 )
 
@@ -79,6 +80,11 @@ urlpatterns = [
         "api/complaints/<int:complaint_id>/",
         complaint_details,
         name="complaint-details",
+    ),
+    path(
+        "api/complaints/<int:complaint_id>/evidence/<int:evidence_id>/",
+        complaint_evidence,
+        name="complaint-evidence",
     ),
     path(
         "api/complaints/<int:complaint_id>/review/",
