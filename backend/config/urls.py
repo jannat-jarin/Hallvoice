@@ -35,6 +35,14 @@ from complaints.views import (
     complaint_details,
     complaint_evidence,
     review_complaint,
+    my_notifications,
+    mark_notification_read,
+    mark_all_notifications_read,
+    authority_complaints,
+    authority_complaint_details_view,
+    active_staff,
+    assign_complaint,
+    authority_workflow,
 )
 
 
@@ -46,6 +54,22 @@ urlpatterns = [
     path('api/session/', session_view, name='api-session'),
     path('api/logout/', logout_view, name='api-logout'),
     path('api/complaints/my/', my_complaints, name='my-complaints'),
+    path('api/authority/complaints/', authority_complaints, name='authority-complaints'),
+    path('api/authority/staff/', active_staff, name='active-staff'),
+    path('api/authority/complaints/<int:complaint_id>/', authority_complaint_details_view, name='authority-complaint-details'),
+    path('api/authority/complaints/<int:complaint_id>/assign/', assign_complaint, name='assign-complaint'),
+    path('api/authority/complaints/<int:complaint_id>/workflow/', authority_workflow, name='authority-workflow'),
+    path('api/notifications/', my_notifications, name='my-notifications'),
+    path(
+        'api/notifications/<int:notification_id>/read/',
+        mark_notification_read,
+        name='mark-notification-read',
+    ),
+    path(
+        'api/notifications/read-all/',
+        mark_all_notifications_read,
+        name='mark-all-notifications-read',
+    ),
     path(
     'api/complaints/create/',
     create_complaint,

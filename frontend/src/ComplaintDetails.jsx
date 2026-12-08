@@ -3,15 +3,36 @@ import {
   ArrowLeft,
   MapPin,
   CalendarDays,
+  ClipboardCheck,
   CheckCircle2,
+  LockKeyhole,
   RotateCcw,
+  Send,
+  Wrench,
+  X,
 } from 'lucide-react'
 
 import StatusBadge from './StatusBadge'
+import UrgencyBadge from './UrgencyBadge'
+import { useLanguage } from './LanguageContext'
 import './DashboardHome.css'
 import './ComplaintDetails.css'
 
 const API = 'http://127.0.0.1:8000'
+
+const STATUS_STEPS = [
+  { key: 'workflowSubmitted', icon: Send },
+  { key: 'in_progress', icon: Wrench },
+  { key: 'awaiting_confirmation', icon: ClipboardCheck },
+  { key: 'closed', icon: LockKeyhole },
+]
+
+const STATUS_STEP_INDEX = {
+  pending: 0,
+  in_progress: 1,
+  awaiting_confirmation: 2,
+  closed: 3,
+}
 
 function formatDate(value) {
   return value
@@ -20,6 +41,7 @@ function formatDate(value) {
 }
 
 function ComplaintDetails({ complaint, onBack, onUpdated }) {
+  const { t } = useLanguage()
   const [details, setDetails] = useState(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -30,9 +52,11 @@ function ComplaintDetails({ complaint, onBack, onUpdated }) {
   const [reason, setReason] = useState('')
   const [loadedEvidence, setLoadedEvidence] = useState([])
   const [evidenceErrors, setEvidenceErrors] = useState([])
+  const [previewEvidence, setPreviewEvidence] = useState(null)
 
   const actionLock = useRef(false)
   const reopenDialog = useRef(null)
+  const evidenceDialog = useRef(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -149,8 +173,15 @@ function ComplaintDetails({ complaint, onBack, onUpdated }) {
     reopenDialog.current?.showModal()
   }
 
+  function openEvidencePreview(evidence) {
+    setPreviewEvidence(evidence)
+    window.requestAnimationFrame(() => evidenceDialog.current?.showModal())
+  }
+
   const current = details || complaint
   const reviews = details?.reviews || []
+  const currentStepIndex = STATUS_STEP_INDEX[current.status] ?? 0
+  const hasReopenedReview = reviews.some((review) => review.action === 'reopened')
 
   return (
     <section className="complaint-details">
@@ -186,6 +217,7 @@ function ComplaintDetails({ complaint, onBack, onUpdated }) {
                 <StatusBadge status={current.status} />
               </div>
               <h1>{current.title}</h1>
+              <UrgencyBadge urgent={current.is_urgent} />
               <p className="details-meta">
                 {current.location} ·{' '}
                 {current.is_shared
@@ -198,6 +230,38 @@ function ComplaintDetails({ complaint, onBack, onUpdated }) {
           {message && (
             <div className="review-banner" role="status">{message}</div>
           )}
+
+          <section className="details-workflow" aria-labelledby="workflow-title">
+            <div>
+              <h2 id="workflow-title">{t('workflowProgress')}</h2>
+              <p>{t('workflowExplanation')}</p>
+            </div>
+
+            <ol>
+              {STATUS_STEPS.map((step, index) => {
+                const Icon = step.icon
+                const isCurrent = index === currentStepIndex
+                const isComplete = index < currentStepIndex
+
+                return (
+                  <li
+                    className={`${isCurrent ? 'is-current' : ''}${isComplete ? ' is-complete' : ''}`}
+                    key={step.key}
+                    aria-current={isCurrent ? 'step' : undefined}
+                  >
+                    <Icon size={17} aria-hidden="true" />
+                    <span>{t(step.key)}</span>
+                  </li>
+                )
+              })}
+            </ol>
+
+            {current.status === 'pending' && hasReopenedReview && (
+              <strong className="details-reopened-status">
+                {t('reopenedAwaitingReview')}
+              </strong>
+            )}
+          </section>
 
           {current.status === 'awaiting_confirmation' && (
             <div className="review-banner">
@@ -236,6 +300,7 @@ function ComplaintDetails({ complaint, onBack, onUpdated }) {
                 <p className="details-description">
                   {current.description}
                 </p>
+                {current.is_urgent && current.urgency_reason && <p className="details-urgency-reason"><strong>Urgency reason:</strong> {current.urgency_reason}</p>}
 
                 <dl className="details-information">
                   <div>
@@ -283,7 +348,13 @@ function ComplaintDetails({ complaint, onBack, onUpdated }) {
                         }
 
                         return (
-                          <div className="evidence-image" key={evidence.id}>
+                          <button
+                            type="button"
+                            className="evidence-image"
+                            key={evidence.id}
+                            aria-label={t('openEvidencePreview')}
+                            onClick={() => openEvidencePreview(evidence)}
+                          >
                             {!loadedEvidence.includes(evidence.id) && (
                               <p className="evidence-loading" role="status">
                                 Loading image…
@@ -299,7 +370,7 @@ function ComplaintDetails({ complaint, onBack, onUpdated }) {
                                 setEvidenceErrors((previous) => [...previous, evidence.id])
                               }}
                             />
-                          </div>
+                          </button>
                         )
                       })}
                     </div>
@@ -482,6 +553,32 @@ function ComplaintDetails({ complaint, onBack, onUpdated }) {
                 </button>
               </div>
             </form>
+          </dialog>
+
+          <dialog
+            ref={evidenceDialog}
+            className="evidence-preview-dialog"
+            aria-labelledby="evidence-preview-title"
+            onClose={() => setPreviewEvidence(null)}
+          >
+            <div className="evidence-preview-heading">
+              <h2 id="evidence-preview-title">{t('evidencePreview')}</h2>
+              <button
+                type="button"
+                aria-label={t('closePreview')}
+                onClick={() => evidenceDialog.current?.close()}
+                autoFocus
+              >
+                <X size={19} aria-hidden="true" />
+              </button>
+            </div>
+
+            {previewEvidence && (
+              <img
+                src={`${API}${previewEvidence.image_url}`}
+                alt={`Submitted evidence for ${current.title}`}
+              />
+            )}
           </dialog>
         </>
       )}

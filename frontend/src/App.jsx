@@ -1,8 +1,10 @@
 
 import { useState, useEffect } from 'react'
+import { ChartNoAxesColumnIncreasing, Eye, EyeOff } from 'lucide-react'
 import './App.css'
 import StudentDashboard from './StudentDashboard'
 import StudentRegistration from './StudentRegistration'
+import AuthorityDashboard from './AuthorityDashboard'
 function App() {
   
   const [showPassword, setShowPassword] = useState(false)
@@ -135,6 +137,17 @@ if (checkingSession) {
   return <p role="status">Checking your session...</p>
 }
 if (user) {
+  if (user.role === 'authority') {
+    return <AuthorityDashboard user={user} onLogout={handleLogout} />
+  }
+  if (user.role === 'staff') {
+    return (
+      <div className="login-page"><main className="staff-pending" role="status">
+        <h1>Staff portal</h1><p>Your staff dashboard will be available in the next increment.</p>
+        <button type="button" className="login-button" onClick={handleLogout}>Log out</button>
+      </main></div>
+    )
+  }
   return (
     <StudentDashboard
       user={user}
@@ -164,19 +177,39 @@ if (authPage === "register") {
   )
 }
   return (
-    <>
-      
-       
-        <div className="login-layout">
+    <div className="login-page">
+      <div className="login-layout">
+        <section className="login-visual" aria-label="GANATANTRA Hall">
         <img
-  src="/assets/hall.jpeg"
-  alt="Pust ganatantra hall"
-  className="hall-photo"
-/>
-<form id="center" onSubmit={handleLogin}>
-         <div className="login-content">
-        <h1 className="login-title">HallVoice</h1>
-        <p>Report a problem. Track it to resolution.</p>
+          src="/assets/hall.jpeg"
+          alt="Pust ganatantra hall"
+          className="hall-photo"
+        />
+          <div className="login-visual-overlay" />
+          <div className="login-visual-brand">
+            <span className="login-brand-mark" aria-hidden="true">
+              <ChartNoAxesColumnIncreasing size={17} strokeWidth={2.4} />
+            </span>
+            <span>HallVoice</span>
+          </div>
+          <div className="login-visual-copy">
+            <p>GANATANTRA HALL</p>
+            <h2>Report a problem.<br />Track it to resolution.</h2>
+            <span>Your voice. Visible progress. Verified resolution.</span>
+          </div>
+        </section>
+
+<form className="login-form" onSubmit={handleLogin}>
+        <div className="login-content">
+          <div className="login-form-brand">
+            <span className="login-brand-mark" aria-hidden="true">
+              <ChartNoAxesColumnIncreasing size={17} strokeWidth={2.4} />
+            </span>
+            <strong>HallVoice</strong>
+          </div>
+          <p className="login-portal-label">HALL SERVICES PORTAL</p>
+        <h1 className="login-title">Welcome back</h1>
+        <p className="login-description">Report a problem. Track it to resolution.</p>
         <div className="login-field">
   <label htmlFor="identifier">Email or User ID</label>
   <input
@@ -194,6 +227,7 @@ onChange={(event) => {
 </div>
 <div className="login-field">
   <label htmlFor="password">Password</label>
+  <div className="password-input">
   <input
     id="password"
     name="password"
@@ -207,14 +241,14 @@ onChange={(event) => {
     placeholder="Enter your password"
   />
   <button
- 
   type="button"
   className="password-toggle"
+  aria-label={showPassword ? "Hide password" : "Show password"}
   onClick={() => setShowPassword(!showPassword)}
 >
-  {showPassword ? "Hide password" : "Show password"}
+  {showPassword ? <EyeOff size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
 </button>
-  
+  </div>
 </div>
        </div>
 <button type="submit" className="login-button">
@@ -232,8 +266,8 @@ onChange={(event) => {
   New student? Create an account
 </button>
 <p role="status">{message}</p>
-</form>
-</div>
+      </form>
+      </div>
 
 
 <section className="contact-section">
@@ -242,7 +276,7 @@ onChange={(event) => {
     For account or login assistance, contact your hall office.
   </p>
 </section>
- </>
+ </div>
 
   )
 }

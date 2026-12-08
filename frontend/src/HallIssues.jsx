@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Info, MapPin, Users, ArrowRight } from 'lucide-react'
 import StatusBadge from './StatusBadge'
+import UrgencyBadge from './UrgencyBadge'
 import './DashboardHome.css'
 import './HallIssues.css'
 
@@ -228,7 +229,7 @@ function HallIssues({ onViewComplaint }) {
                     <StatusBadge status={issue.status} />
                   </div>
 
-                  <h2>{issue.title}</h2>
+                  <h2>{issue.title} <UrgencyBadge urgent={issue.is_urgent} /></h2>
 
                   <p className="hi-category">
                     {issue.category} · Shared maintenance

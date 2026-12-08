@@ -112,6 +112,25 @@
   resize: vertical;
 }
 
+.nc-category-select {
+  position: relative;
+}
+
+.nc-category-select select {
+  padding-right: 46px;
+}
+
+.nc-category-icon {
+  position: absolute;
+  top: 50%;
+  right: 28px;
+  display: grid;
+  place-items: center;
+  color: #07584c;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
 .nc-form input::placeholder,
 .nc-form textarea::placeholder {
   color: #879c97;
@@ -381,6 +400,7 @@
   border-radius: 10px;
   background: #f2f9f6;
 }
+.nc-urgency{margin-bottom:24px;padding:16px;border:1px solid #efd5c3;border-radius:10px;background:#fff8f1}.nc-urgency>label{display:flex;align-items:flex-start;gap:10px;color:#7a3f18;font-size:13px;font-weight:600;cursor:pointer}.nc-urgency>p{margin:8px 0 0;color:#775e50;font-size:12px;line-height:1.6}.nc-urgency .nc-field{margin:14px 0 0}.nc-form .nc-urgency input[type="checkbox"]{flex:0 0 auto;width:17px;height:17px;min-height:0;margin:2px 0 0;padding:0;accent-color:#b85b20}
 
 .nc-sharing label {
   display: flex;

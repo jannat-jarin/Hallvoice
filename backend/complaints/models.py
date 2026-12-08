@@ -39,6 +39,23 @@ class Complaint(models.Model):
     resolved_at = models.DateTimeField(null=True, blank=True)
     confirmed_at = models.DateTimeField(null=True, blank=True)
 
+    assigned_staff = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="assigned_complaints",
+        limit_choices_to={"role": "staff", "is_active": True},
+    )
+    priority = models.CharField(
+        max_length=20,
+        choices=[("low", "Low"), ("medium", "Medium"), ("high", "High")],
+        default="medium",
+    )
+    deadline = models.DateTimeField(null=True, blank=True)
+    is_urgent = models.BooleanField(default=False)
+    urgency_reason = models.TextField(blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -73,6 +90,65 @@ class ComplaintReview(models.Model):
     action = models.CharField(max_length=20, choices=Action.choices)
     reason = models.TextField(blank=True)
     resolution_snapshot = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+
+class ComplaintAssignment(models.Model):
+    complaint = models.ForeignKey(
+        Complaint,
+        on_delete=models.CASCADE,
+        related_name="assignments",
+    )
+    assigned_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="made_complaint_assignments",
+    )
+    previous_staff = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="previous_complaint_assignments",
+    )
+    assigned_staff = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        related_name="complaint_assignment_history",
+    )
+    priority = models.CharField(max_length=20)
+    deadline = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+
+class Notification(models.Model):
+    class EventType(models.TextChoices):
+        COMPLAINT_SUBMITTED = "complaint_submitted", "Complaint submitted"
+        STATUS_CHANGED = "status_changed", "Status changed"
+        AWAITING_CONFIRMATION = "awaiting_confirmation", "Awaiting confirmation"
+        STUDENT_CONFIRMED = "student_confirmed", "Student confirmed"
+        REOPENED = "reopened", "Complaint reopened"
+        ASSIGNMENT = "assignment", "Complaint assigned"
+        URGENT_COMPLAINT = "urgent_complaint", "Urgent complaint submitted"
+
+    recipient = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="notifications",
+    )
+    complaint = models.ForeignKey(
+        Complaint,
+        on_delete=models.CASCADE,
+        related_name="notifications",
+    )
+    event_type = models.CharField(max_length=30, choices=EventType.choices)
+    is_read = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

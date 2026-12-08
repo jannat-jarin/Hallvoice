@@ -1,5 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { ClipboardList, ImagePlus, Info, Send, X } from 'lucide-react'
+import {
+  Building2,
+  ClipboardList,
+  Droplets,
+  Ellipsis,
+  ImagePlus,
+  Info,
+  Send,
+  ShieldAlert,
+  Wrench,
+  X,
+  Zap,
+} from 'lucide-react'
+import { useLanguage } from './LanguageContext'
 import './NewComplaint.css'
 
 
@@ -12,6 +25,15 @@ const CATEGORIES = [
   'Other',
 ]
 
+const CATEGORY_ICONS = {
+  Electrical: Zap,
+  Plumbing: Wrench,
+  'Water supply': Droplets,
+  Facilities: Building2,
+  Safety: ShieldAlert,
+  Other: Ellipsis,
+}
+
 function NewComplaint({
   form,
   submitting,
@@ -23,8 +45,10 @@ function NewComplaint({
   onSubmit,
   onCancel,
 }) {
+  const { t } = useLanguage()
   const [previews, setPreviews] = useState([])
   const previewsRef = useRef([])
+  const CategoryIcon = CATEGORY_ICONS[form.category]
 
   useEffect(() => {
     return () => {
@@ -137,21 +161,32 @@ function NewComplaint({
             <div className="nc-field-row">
               <div className="nc-field">
                 <label htmlFor="new-category">Category</label>
-                <select
-                  id="new-category"
-                  name="category"
-                  value={form.category}
-                  onChange={onFieldChange}
-                  required
-                  {...errorProps('category')}
-                >
-                  <option value="">Select a category</option>
-                  {CATEGORIES.map((category) => (
-                    <option key={category} value={category}>
-                      {category}
-                    </option>
-                  ))}
-                </select>
+                <div className="nc-category-select">
+                  <select
+                    id="new-category"
+                    name="category"
+                    value={form.category}
+                    onChange={onFieldChange}
+                    required
+                    {...errorProps('category')}
+                  >
+                    <option value="">Select a category</option>
+                    {CATEGORIES.map((category) => (
+                      <option key={category} value={category}>
+                        {category}
+                      </option>
+                    ))}
+                  </select>
+                  {CategoryIcon && (
+                    <span
+                      className="nc-category-icon"
+                      role="img"
+                      aria-label={t('selectedCategory', { category: form.category })}
+                    >
+                      <CategoryIcon size={19} aria-hidden="true" />
+                    </span>
+                  )}
+                </div>
                 {getError('category') && (
                   <p id="new-category-error" className="nc-error">
                     {getError('category')}
@@ -222,6 +257,14 @@ function NewComplaint({
                   {getError('evidence')}
                 </p>
               )}
+            </div>
+            <div className="nc-urgency">
+              <label htmlFor="new-is-urgent">
+                <input id="new-is-urgent" type="checkbox" name="is_urgent" checked={form.is_urgent} onChange={onFieldChange} />
+                <span>{t('urgent')} {t('urgencyLabel').toLowerCase()}</span>
+              </label>
+              <p>{t('urgencyHelp')}</p>
+              {form.is_urgent && <div className="nc-field"><label htmlFor="new-urgency-reason">{t('urgencyReason')} *</label><textarea id="new-urgency-reason" name="urgency_reason" value={form.urgency_reason} onChange={onFieldChange} rows={3} maxLength={1000} required {...errorProps('urgency_reason')} />{getError('urgency_reason') && <p className="nc-error">{getError('urgency_reason')}</p>}</div>}
             </div>
             <div className="nc-sharing">
   <label htmlFor="new-is-shared">

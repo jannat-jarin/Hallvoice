@@ -1,5 +1,6 @@
 import './DashboardHome.css'
 import StatusBadge from './StatusBadge'
+import UrgencyBadge from './UrgencyBadge'
 import './ComplaintDetails.css'
 
 
@@ -41,7 +42,7 @@ function ComplaintTable({ complaints, onView, actionLabel = 'View' }) {
               </td>
 
               <td className="complaint-table-title">
-                {complaint.title}
+                {complaint.title} <UrgencyBadge urgent={complaint.is_urgent} />
               </td>
 
               <td>{complaint.category}</td>

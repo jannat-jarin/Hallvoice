@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import DashboardHome from './DashboardHome'
 import MyComplaints from './MyComplaints'
 import ComplaintDetails from './ComplaintDetails'
@@ -24,11 +24,21 @@ const EMPTY_FORM = {
   category: "",
   location: "",
   is_shared: false,
+  is_urgent: false,
+  urgency_reason: "",
   evidence: [],
 }
 
+const NOTIFICATION_MESSAGE_KEYS = {
+  complaint_submitted: 'notificationComplaintSubmitted',
+  status_changed: 'notificationStatusChanged',
+  awaiting_confirmation: 'notificationAwaitingConfirmation',
+  student_confirmed: 'notificationStudentConfirmed',
+  reopened: 'notificationReopened',
+}
+
 function StudentDashboard({ user, onLogout, message, onUserUpdated }) {
-  const { language, changeLanguage, t } = useLanguage()
+  const { language, locale, changeLanguage, t } = useLanguage()
   const [activePage, setActivePage] = useState("dashboard")
   const [complaints, setComplaints] = useState([])
   const [loading, setLoading] = useState(true)
@@ -41,6 +51,79 @@ function StudentDashboard({ user, onLogout, message, onUserUpdated }) {
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [selectedComplaint, setSelectedComplaint] = useState(null)
   const [detailsSource, setDetailsSource] = useState("complaints")
+  const [notifications, setNotifications] = useState([])
+  const [unreadNotificationCount, setUnreadNotificationCount] = useState(0)
+  const [notificationOpen, setNotificationOpen] = useState(false)
+  const [notificationLoading, setNotificationLoading] = useState(false)
+  const [notificationError, setNotificationError] = useState("")
+  const notificationMenu = useRef(null)
+
+  const refreshNotifications = useCallback(async (showLoading = false) => {
+    if (showLoading) setNotificationLoading(true)
+    setNotificationError("")
+
+    try {
+      const response = await fetch(`${API}/api/notifications/`, {
+        credentials: "include",
+      })
+
+      if (!response.ok) {
+        throw new Error("Could not load notifications.")
+      }
+
+      const data = await response.json()
+      setNotifications(Array.isArray(data.notifications) ? data.notifications : [])
+      setUnreadNotificationCount(data.unread_count || 0)
+    } catch (error) {
+      setNotificationError(error.message)
+    } finally {
+      if (showLoading) setNotificationLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    const initialLoad = window.setTimeout(() => {
+      refreshNotifications(true)
+    }, 0)
+
+    const pollNotifications = () => {
+      if (!document.hidden) refreshNotifications()
+    }
+
+    const timer = window.setInterval(pollNotifications, 30000)
+    document.addEventListener("visibilitychange", pollNotifications)
+
+    return () => {
+      window.clearTimeout(initialLoad)
+      window.clearInterval(timer)
+      document.removeEventListener("visibilitychange", pollNotifications)
+    }
+  }, [refreshNotifications])
+
+  useEffect(() => {
+    if (!notificationOpen) return undefined
+
+    function closeNotificationMenu(event) {
+      if (event.type === "keydown" && event.key === "Escape") {
+        setNotificationOpen(false)
+        return
+      }
+
+      if (
+        event.type === "pointerdown" &&
+        !notificationMenu.current?.contains(event.target)
+      ) {
+        setNotificationOpen(false)
+      }
+    }
+
+    document.addEventListener("pointerdown", closeNotificationMenu)
+    document.addEventListener("keydown", closeNotificationMenu)
+    return () => {
+      document.removeEventListener("pointerdown", closeNotificationMenu)
+      document.removeEventListener("keydown", closeNotificationMenu)
+    }
+  }, [notificationOpen])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -149,6 +232,8 @@ function StudentDashboard({ user, onLogout, message, onUserUpdated }) {
           data.append("category", form.category)
           data.append("location", form.location)
           data.append("is_shared", form.is_shared ? "true" : "false")
+          data.append("is_urgent", form.is_urgent ? "true" : "false")
+          data.append("urgency_reason", form.urgency_reason)
           form.evidence.forEach((image) => data.append("evidence", image))
           return data
         })(),
@@ -166,6 +251,7 @@ function StudentDashboard({ user, onLogout, message, onUserUpdated }) {
       }
 
       setComplaints((previous) => [data.complaint, ...previous])
+      refreshNotifications()
       setForm({ ...EMPTY_FORM })
       setNotice(data.message)
       setActivePage("complaints")
@@ -197,10 +283,65 @@ function handleComplaintUpdated(updatedComplaint) {
         : item
     )
   )
+  refreshNotifications()
+}
+
+async function postNotificationAction(path) {
+  const csrfResponse = await fetch(`${API}/api/csrf/`, {
+    credentials: "include",
+  })
+
+  if (!csrfResponse.ok) {
+    throw new Error("Could not prepare notification update.")
+  }
+
+  const csrfData = await csrfResponse.json()
+  const response = await fetch(`${API}${path}`, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "X-CSRFToken": csrfData.csrfToken,
+    },
+  })
+
+  if (!response.ok) {
+    throw new Error("Could not update notifications.")
+  }
+}
+
+async function handleMarkNotificationRead(notificationId) {
+  try {
+    await postNotificationAction(`/api/notifications/${notificationId}/read/`)
+    refreshNotifications()
+  } catch (error) {
+    setNotificationError(error.message)
+  }
+}
+
+async function handleMarkAllNotificationsRead() {
+  try {
+    await postNotificationAction("/api/notifications/read-all/")
+    refreshNotifications()
+  } catch (error) {
+    setNotificationError(error.message)
+  }
+}
+
+function handleNotificationClick(notification) {
+  setNotificationOpen(false)
+  if (!notification.is_read) handleMarkNotificationRead(notification.id)
+  handleViewComplaint({ id: notification.complaint.id })
+}
+
+function notificationMessage(notification) {
+  return t(
+    NOTIFICATION_MESSAGE_KEYS[notification.event_type] || 'notificationStatusChanged',
+    { title: notification.complaint.title }
+  )
 }
   const displayName = user.full_name || user.username
   return (
-    <div className="student-dashboard">
+    <div className={`student-dashboard${activePage === "dashboard" ? " dashboard-active" : ""}`}>
       {sidebarOpen && (
   <button
     type="button"
@@ -347,12 +488,17 @@ function handleComplaintUpdated(updatedComplaint) {
     বাংলা
   </button>
 </div>
+    <div className="notification-menu" ref={notificationMenu}>
     <button
       type="button"
       className="notification-button"
-      aria-label="Notifications — coming soon"
-      title="Notifications — coming soon"
-      disabled
+      aria-label={t('notifications')}
+      aria-expanded={notificationOpen}
+      aria-controls="notification-dropdown"
+      onClick={() => {
+        setNotificationOpen((previous) => !previous)
+        refreshNotifications(true)
+      }}
     >
       <svg
         width="21"
@@ -368,7 +514,63 @@ function handleComplaintUpdated(updatedComplaint) {
         <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
         <path d="M10 21h4" />
       </svg>
+      {unreadNotificationCount > 0 && (
+        <span className="notification-count" aria-label={t('unreadNotifications', { count: unreadNotificationCount })}>
+          {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+        </span>
+      )}
     </button>
+    {notificationOpen && (
+      <div id="notification-dropdown" className="notification-dropdown" role="dialog" aria-label={t('notifications')}>
+        <div className="notification-dropdown-heading">
+          <h2>{t('notifications')}</h2>
+          <button
+            type="button"
+            disabled={unreadNotificationCount === 0}
+            onClick={handleMarkAllNotificationsRead}
+          >
+            {t('markAllRead')}
+          </button>
+        </div>
+
+        {notificationLoading && <p className="notification-message" role="status">{t('loadingNotifications')}</p>}
+        {notificationError && (
+          <div className="notification-message notification-error" role="alert">
+            <p>{notificationError}</p>
+            <button type="button" onClick={() => refreshNotifications(true)}>{t('retry')}</button>
+          </div>
+        )}
+        {!notificationLoading && !notificationError && notifications.length === 0 && (
+          <p className="notification-message">{t('noNotifications')}</p>
+        )}
+        {!notificationLoading && !notificationError && notifications.length > 0 && (
+          <ul className="notification-list">
+            {notifications.map((notification) => (
+              <li className={notification.is_read ? '' : 'is-unread'} key={notification.id}>
+                <button
+                  type="button"
+                  className="notification-item"
+                  onClick={() => handleNotificationClick(notification)}
+                >
+                  <strong>{notificationMessage(notification)}</strong>
+                  <small>{new Date(notification.created_at).toLocaleString(locale)}</small>
+                </button>
+                {!notification.is_read && (
+                  <button
+                    type="button"
+                    className="notification-read-button"
+                    onClick={() => handleMarkNotificationRead(notification.id)}
+                  >
+                    {t('markRead')}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    )}
+    </div>
 
     <div className="header-account">
       <span className="user-avatar" aria-hidden="true">
@@ -383,7 +585,7 @@ function handleComplaintUpdated(updatedComplaint) {
   </div>
 </header>
 
-        <main className="student-content">
+        <main className={`student-content${activePage === "dashboard" ? " student-content-dashboard" : ""}`}>
           {loading && (
            <p role="status">{t('loadingComplaints')}</p>
            )}

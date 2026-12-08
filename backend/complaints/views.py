@@ -7,7 +7,9 @@ from django.http import FileResponse, JsonResponse
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_POST
 from django.utils import timezone
-from .models import ComplaintEvidence, ComplaintReview
+from django.utils.dateparse import parse_datetime
+from accounts.models import User
+from .models import ComplaintAssignment, ComplaintEvidence, ComplaintReview, Notification
 from .forms import ComplaintForm
 from .models import Complaint
 
@@ -80,6 +82,30 @@ def complaint_data(complaint):
         "status": complaint.status,
         "created_at": complaint.created_at,
         "is_shared": complaint.is_shared,
+        "is_urgent": complaint.is_urgent,
+        "priority": complaint.priority,
+        "deadline": complaint.deadline,
+        "assigned_staff": (
+            {
+                "id": complaint.assigned_staff_id,
+                "username": complaint.assigned_staff.username,
+                "full_name": complaint.assigned_staff.full_name,
+            }
+            if complaint.assigned_staff_id else None
+        ),
+    }
+
+
+def notification_data(notification):
+    return {
+        "id": notification.id,
+        "event_type": notification.event_type,
+        "is_read": notification.is_read,
+        "created_at": notification.created_at,
+        "complaint": {
+            "id": notification.complaint_id,
+            "title": notification.complaint.title,
+        },
     }
 
 
@@ -96,6 +122,16 @@ def student_error(request):
             status=403,
         )
 
+    return None
+
+
+def authority_error(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"message": "Please log in first."}, status=401)
+    if request.user.role != User.Role.AUTHORITY:
+        return JsonResponse(
+            {"message": "Only Hall Authority can manage assignments."}, status=403,
+        )
     return None
 
 
@@ -120,6 +156,270 @@ def my_complaints(request):
             for complaint in complaints
         ]
     })
+
+
+@require_GET
+def authority_complaints(request):
+    error = authority_error(request)
+    if error is not None:
+        return error
+
+    search = request.GET.get("search", "").strip()
+    category = request.GET.get("category", "").strip()
+    status = request.GET.get("status", "").strip()
+    urgency = request.GET.get("urgency", "").strip()
+    complaints = Complaint.objects.select_related("student", "assigned_staff").order_by("-created_at", "-id")
+
+    if search:
+        from django.db.models import Q
+        search_id = search.upper().removeprefix("HV-")
+        search_filter = Q(title__icontains=search)
+        if search_id.isdigit():
+            search_filter |= Q(id=int(search_id))
+        complaints = complaints.filter(search_filter)
+    if category:
+        complaints = complaints.filter(category=category)
+    if status:
+        complaints = complaints.filter(status=status)
+    if urgency == "urgent":
+        complaints = complaints.filter(is_urgent=True)
+    elif urgency == "normal":
+        complaints = complaints.filter(is_urgent=False)
+
+    urgent_queue = Complaint.objects.select_related("student", "assigned_staff").filter(
+        is_urgent=True,
+        status__in=[Complaint.Status.PENDING, Complaint.Status.IN_PROGRESS],
+    ).order_by("created_at", "id")
+
+    return JsonResponse({
+        "counts": {
+            "total": Complaint.objects.count(),
+            "pending": Complaint.objects.filter(status=Complaint.Status.PENDING).count(),
+            "in_progress": Complaint.objects.filter(status=Complaint.Status.IN_PROGRESS).count(),
+            "awaiting_confirmation": Complaint.objects.filter(status=Complaint.Status.AWAITING_CONFIRMATION).count(),
+            "urgent_active": urgent_queue.count(),
+        },
+        "categories": list(Complaint.objects.order_by().values_list("category", flat=True).distinct()),
+        "urgent_queue": [
+            {**complaint_data(complaint), "student": {"username": complaint.student.username, "full_name": complaint.student.full_name}}
+            for complaint in urgent_queue
+        ],
+        "complaints": [
+            {
+                **complaint_data(complaint),
+                "student": {
+                    "username": complaint.student.username,
+                    "full_name": complaint.student.full_name,
+                    "block": complaint.student.block,
+                    "room_number": complaint.student.room_number,
+                },
+            }
+            for complaint in complaints
+        ],
+    })
+
+
+@require_GET
+def active_staff(request):
+    error = authority_error(request)
+    if error is not None:
+        return error
+    staff = User.objects.filter(role=User.Role.STAFF, is_active=True).order_by("full_name", "username")
+    return JsonResponse({"staff": [
+        {"id": member.id, "username": member.username, "full_name": member.full_name}
+        for member in staff
+    ]})
+
+
+def authority_complaint_details(complaint):
+    return {
+        **complaint_data(complaint),
+        "student": {
+            "username": complaint.student.username,
+            "full_name": complaint.student.full_name,
+            "block": complaint.student.block,
+            "room_number": complaint.student.room_number,
+        },
+        "evidence": evidence_data(complaint),
+        "urgency_reason": complaint.urgency_reason if complaint.is_urgent else "",
+        "assignments": [
+            {
+                "id": assignment.id,
+                "assigned_by": assignment.assigned_by.full_name or assignment.assigned_by.username,
+                "previous_staff": (assignment.previous_staff.full_name or assignment.previous_staff.username) if assignment.previous_staff else None,
+                "assigned_staff": assignment.assigned_staff.full_name or assignment.assigned_staff.username,
+                "priority": assignment.priority,
+                "deadline": assignment.deadline,
+                "created_at": assignment.created_at,
+            }
+            for assignment in complaint.assignments.select_related("assigned_by", "previous_staff", "assigned_staff")
+        ],
+    }
+
+
+@require_GET
+def authority_complaint_details_view(request, complaint_id):
+    error = authority_error(request)
+    if error is not None:
+        return error
+    complaint = Complaint.objects.select_related("student", "assigned_staff").filter(id=complaint_id).first()
+    if complaint is None:
+        return JsonResponse({"message": "Complaint not found."}, status=404)
+    return JsonResponse({"complaint": authority_complaint_details(complaint)})
+
+
+@require_POST
+@csrf_protect
+def assign_complaint(request, complaint_id):
+    error = authority_error(request)
+    if error is not None:
+        return error
+    try:
+        data = json.loads(request.body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"message": "Invalid JSON data."}, status=400)
+    if not isinstance(data, dict):
+        return JsonResponse({"message": "Expected a JSON object."}, status=400)
+
+    staff_id = data.get("staff_id")
+    priority = data.get("priority", "medium")
+    deadline_value = data.get("deadline")
+    if not isinstance(staff_id, int) or priority not in {"low", "medium", "high"}:
+        return JsonResponse({"message": "Choose an active staff member and valid priority."}, status=400)
+    deadline = None
+    if deadline_value:
+        if not isinstance(deadline_value, str):
+            return JsonResponse({"message": "Enter a valid deadline."}, status=400)
+        deadline = parse_datetime(deadline_value)
+        if deadline is None:
+            return JsonResponse({"message": "Enter a valid deadline."}, status=400)
+        if timezone.is_naive(deadline):
+            deadline = timezone.make_aware(deadline)
+
+    with transaction.atomic():
+        complaint = Complaint.objects.select_for_update().select_related("assigned_staff", "student").filter(id=complaint_id).first()
+        if complaint is None:
+            return JsonResponse({"message": "Complaint not found."}, status=404)
+        if complaint.status in {Complaint.Status.CLOSED, Complaint.Status.AWAITING_CONFIRMATION}:
+            return JsonResponse({"message": "Closed or awaiting-confirmation complaints cannot be assigned."}, status=409)
+        staff = User.objects.filter(id=staff_id, role=User.Role.STAFF, is_active=True).first()
+        if staff is None:
+            return JsonResponse({"message": "Choose an active Staff account."}, status=400)
+        unchanged = complaint.assigned_staff_id == staff.id and complaint.priority == priority and complaint.deadline == deadline
+        if unchanged:
+            return JsonResponse({"message": "This assignment is already up to date.", "complaint": authority_complaint_details(complaint)})
+        previous_staff = complaint.assigned_staff
+        complaint.assigned_staff = staff
+        complaint.priority = priority
+        complaint.deadline = deadline
+        if complaint.status == Complaint.Status.PENDING:
+            complaint.status = Complaint.Status.IN_PROGRESS
+        complaint.save(update_fields=["assigned_staff", "priority", "deadline", "status", "updated_at"])
+        ComplaintAssignment.objects.create(
+            complaint=complaint,
+            assigned_by=request.user,
+            previous_staff=previous_staff,
+            assigned_staff=staff,
+            priority=priority,
+            deadline=deadline,
+        )
+        Notification.objects.create(
+            recipient=staff,
+            complaint=complaint,
+            event_type=Notification.EventType.ASSIGNMENT,
+        )
+    return JsonResponse({"message": "Complaint assigned successfully.", "complaint": authority_complaint_details(complaint)})
+
+
+@require_POST
+@csrf_protect
+def authority_workflow(request, complaint_id):
+    error = authority_error(request)
+    if error is not None:
+        return error
+    try:
+        data = json.loads(request.body)
+    except (json.JSONDecodeError, UnicodeDecodeError):
+        return JsonResponse({"message": "Invalid JSON data."}, status=400)
+    if not isinstance(data, dict) or data.get("action") not in {"start", "send_for_review"}:
+        return JsonResponse({"message": "Choose a valid workflow action."}, status=400)
+
+    with transaction.atomic():
+        complaint = Complaint.objects.select_for_update().select_related("student", "assigned_staff").filter(id=complaint_id).first()
+        if complaint is None:
+            return JsonResponse({"message": "Complaint not found."}, status=404)
+        if data["action"] == "start":
+            if complaint.status != Complaint.Status.PENDING:
+                return JsonResponse({"message": "Only Pending complaints can be started."}, status=409)
+            complaint.status = Complaint.Status.IN_PROGRESS
+            complaint.save(update_fields=["status", "updated_at"])
+            message = "Work started. The student has been notified."
+        else:
+            note = data.get("resolution_note", "")
+            if not isinstance(note, str) or not note.strip():
+                return JsonResponse({"message": "A resolution note is required before student review."}, status=400)
+            if len(note.strip()) > 3000:
+                return JsonResponse({"message": "Keep the resolution note within 3000 characters."}, status=400)
+            if complaint.status != Complaint.Status.IN_PROGRESS:
+                return JsonResponse({"message": "Only In Progress complaints can be sent for student review."}, status=409)
+            complaint.status = Complaint.Status.AWAITING_CONFIRMATION
+            complaint.resolution_note = note.strip()
+            complaint.resolved_at = timezone.now()
+            complaint.save(update_fields=["status", "resolution_note", "resolved_at", "updated_at"])
+            message = "Sent to the student for confirmation."
+    return JsonResponse({"message": message, "complaint": authority_complaint_details(complaint)})
+
+
+@require_GET
+def my_notifications(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"message": "Please log in first."}, status=401)
+
+    notifications = (
+        Notification.objects
+        .filter(recipient=request.user)
+        .select_related("complaint")
+        .order_by("-created_at", "-id")[:20]
+    )
+
+    return JsonResponse({
+        "notifications": [notification_data(notification) for notification in notifications],
+        "unread_count": Notification.objects.filter(
+            recipient=request.user,
+            is_read=False,
+        ).count(),
+    })
+
+
+@require_POST
+@csrf_protect
+def mark_notification_read(request, notification_id):
+    if not request.user.is_authenticated:
+        return JsonResponse({"message": "Please log in first."}, status=401)
+
+    notification = Notification.objects.filter(
+        id=notification_id,
+        recipient=request.user,
+    ).first()
+
+    if notification is None:
+        return JsonResponse({"message": "Notification not found."}, status=404)
+
+    if not notification.is_read:
+        notification.is_read = True
+        notification.save(update_fields=["is_read"])
+
+    return JsonResponse({"notification": notification_data(notification)})
+
+
+@require_POST
+@csrf_protect
+def mark_all_notifications_read(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"message": "Please log in first."}, status=401)
+
+    Notification.objects.filter(recipient=request.user, is_read=False).update(is_read=True)
+    return JsonResponse({"message": "Notifications marked as read."})
 
 
 @require_POST
@@ -282,6 +582,7 @@ def student_complaint_details(complaint, user):
         return item
 
     item["resolution_note"] = complaint.resolution_note
+    item["urgency_reason"] = complaint.urgency_reason if complaint.is_urgent else ""
     item["resolved_at"] = complaint.resolved_at
     item["confirmed_at"] = complaint.confirmed_at
     item["reviews"] = [
